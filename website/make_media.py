@@ -436,6 +436,42 @@ def partner():
 
 
 @scene
+def swap():
+    """The kick with the back leg gets one with the front leg"""
+    def story(studio, editor):
+        from kivy.uix.scrollview import ScrollView
+        shot = studio.camera.picture
+
+        def steps():
+            yield from studio.play(2.6)
+            editor.stop()
+            yield from studio.seek(.31)
+            yield from wait(.6)
+            press = [one for one in editor.ids.settings.walk()
+                     if getattr(one, 'icon', '') == 'swap'][-1]
+            scroll = press
+            while not isinstance(scroll, ScrollView):
+                scroll = scroll.parent
+            scroll.scroll_to(press, padding=60, animate=False)
+            yield from wait(.6)
+            yield from studio.click(press, editor.swap_move)
+            yield from wait(1)
+            studio.mouse.hide()
+            yield from studio.play(3.4)
+            editor.stop()
+        editor.ids.speed.value = 'Half'
+        editor.go(.31)
+        yield from wait(.4)
+        studio.camera.begin('swap')
+        yield from studio.film(steps())
+        studio.camera.end()
+        editor.go(.31)
+        yield from wait(.4)
+        shot('swap')
+    Studio('fighter_game').record(story)
+
+
+@scene
 def rigby():
     """A character from Rigby2D"""
     def story(studio, editor):

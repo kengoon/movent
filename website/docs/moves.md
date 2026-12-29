@@ -21,6 +21,15 @@ the name your game uses.
 
 A new move starts and ends the way she stands. You fill in the middle.
 
+## The same kick with the other leg
+
+1. Open the kick.
+2. Click the **two sheets**, and write a new name, for example `front_kick`.
+3. On the right, under **The whole move**, click **Swap front and back**.
+4. Click **Save**.
+
+Now you have both. The page [The settings](../settings/#swap-front-and-back) says more about it.
+
 ## Another name
 
 If your game uses the old name in its code, change it there too.

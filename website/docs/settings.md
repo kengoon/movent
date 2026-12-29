@@ -15,6 +15,7 @@ Numbers on a blue bar can be dragged to the left and to the right.
 | **Turn the hips** | The same for her hips. Use it for kicks. |
 | **Goes forward** | How fast she goes forward in the game, in pixels in one second. 0 means that she stays on her place. For a walk, it is about 200. |
 | **Feet stay on their place** | Keeps her feet on the ground when you drag her hips. Turn it off for a jump. |
+| **Swap front and back** | Only in this pose: her front leg and arm do what her back leg and arm did, and the other way round. |
 
 ## The way to the next pose
 
@@ -69,6 +70,19 @@ It is only for looking. Nothing of it is saved into your move.
 | **Seconds** | How long the move is. If you write another number, the whole move gets faster or slower. |
 | **Starts again at the end** | For moves without an end, such as walking or breathing. |
 | **Fewer poses** | Takes away poses that you don't need. The move stays nearly the same, and is easier to change. |
+| **Swap front and back** | A kick with the back leg becomes a kick with the front leg. |
+
+### Swap front and back
+
+![The kick with the back leg becomes a kick with the front leg](swap.mp4)
+
+It swaps the arms and the legs in the whole move, and also what it hits with. Click it again, and everything is as before.
+
+- **She still starts and ends the way she stands.** In your game, a kick comes after `stand`. If the other foot were in front
+  at once, her legs would jump. So she takes a quick step first.
+- **From the side, she looks nearly the same.** She is a black shadow, so look at the dots: blue is her front side, orange is
+  her back side.
+- **The sword stays in the front hand.** So you can't swap a move that hits with the sword.
 
 ## Show
 
