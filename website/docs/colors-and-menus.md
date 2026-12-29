@@ -30,6 +30,7 @@ The menu bar at the top of the screen has the important buttons too:
 | **File** | Open another character, save, send to the game |
 | **Edit** | Undo, redo, copy and paste a pose |
 | **Move** | Play, make a new move, copy, rename and delete it, add and delete a pose |
+| **View** | Bigger, smaller, show everything |
 | **Help** | How does it work? |
 
 A line is grey when you can't use it now.

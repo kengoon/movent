@@ -13,6 +13,8 @@ Use <kbd>Cmd</kbd> on a Mac, and <kbd>Ctrl</kbd> on Windows and Linux.
 | <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | Redo |
 | <kbd>Cmd</kbd> + <kbd>Y</kbd> | Redo too |
 | <kbd>,</kbd> and <kbd>.</kbd> | One picture back or forward |
+| <kbd>+</kbd> and <kbd>-</kbd> | Bigger and smaller |
+| <kbd>0</kbd> | Show everything again |
 | <kbd>Esc</kbd> | Close a question |
 
 ## When you make moves

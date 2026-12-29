@@ -472,6 +472,33 @@ def swap():
 
 
 @scene
+def zoom():
+    """Closer to the fists, and one of them is turned"""
+    def story(studio, editor):
+        stage, shot = editor.ids.stage, studio.camera.picture
+        editor.open('stand')
+
+        def steps():
+            yield from wait(.6)
+            _, x, y = studio.dot('Front hand')
+            yield from studio.mouse.go(x, y, .7)
+            for _ in range(round(1.3 * FPS)):
+                stage.go_closer(4 ** (1 / (1.3 * FPS)), *stage.to_widget(x, y))
+                yield
+            yield from wait(.5)
+            yield from studio.drag('Front fist', -14, 16, 1)
+            yield from wait(.6)
+            shot('zoom')
+            yield from studio.click(button(editor, '400 %'), stage.show_all)
+            yield from wait(1)
+        yield from wait(.3)
+        studio.camera.begin('zoom')
+        yield from studio.film(steps())
+        studio.camera.end()
+    Studio('fighter_game').record(story)
+
+
+@scene
 def rigby():
     """A character from Rigby2D"""
     def story(studio, editor):

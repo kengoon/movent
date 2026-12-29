@@ -25,6 +25,23 @@ description: Every dot on her body, and what happens when you drag it.
 
 If you change something between two poses, Movent makes a **new pose** there.
 
+## Go closer
+
+Hands and toes are small. Make them bigger, and they are easy to drag:
+
+![Closer to the fists, and then one of them is turned](zoom.mp4)
+
+| What you do | What happens |
+|---|---|
+| Turn the **mouse wheel**, or move two fingers up or down on the trackpad | Bigger or smaller. The place under the mouse stays where it is. |
+| Drag an **empty place** | You look at another part. |
+| Click **−** or **+** at the bottom right | Smaller or bigger |
+| Click the **number** between them | You see everything again. |
+
+It goes up to 800 %. Only your view changes, and not the move.
+
+If you move or resize a photo or a video, the mouse wheel changes the size of the photo instead.
+
 ## Feet stay on their place
 
 This switch is on the right, under **This pose**.
