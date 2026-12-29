@@ -111,6 +111,7 @@ Space: play and stop
 Left, right: pose before, next pose
 Comma, period: one picture back or forward
 Delete: delete the pose
+Plus, minus or the mouse wheel: bigger, smaller. 0: everything
 Cmd or Ctrl with Z: undo, S: save, C and V: copy and paste a pose"""
 HELP_RIGBY = """\
 [b]Send a move to your game[/b]
@@ -125,6 +126,7 @@ If you export again in Rigby2D, you see it here by itself.
 [b]Keys[/b]
 Space: play and stop
 Left, right: a bit back or forward
+Plus, minus or the mouse wheel: bigger, smaller. 0: everything
 Cmd or Ctrl with Z: undo, S: save"""
 
 Builder.load_string('''
@@ -326,9 +328,34 @@ Builder.load_string('''
                     kind: 'primary'
                     disabled: root.step >= 4
                     on_release: root.go_to_step(root.step + 1)
-            Stage:
-                id: stage
-                editor: root
+            FloatLayout:
+                Stage:
+                    id: stage
+                    editor: root
+                    size_hint: None, None
+                    pos: self.parent.pos
+                    size: self.parent.size
+                BoxLayout:
+                    size_hint: None, None
+                    size: self.minimum_size
+                    pos: self.parent.right - self.width - dp(10), self.parent.y + dp(10)
+                    spacing: dp(4)
+                    FlatButton:
+                        icon: 'minus'
+                        tip: 'Smaller (-)'
+                        disabled: stage.closer <= 1
+                        on_release: root.zoom_out()
+                    FlatButton:
+                        text: f'{stage.closer * 100:.0f} %'
+                        tip: 'Show everything (0)'
+                        size_hint_x: None
+                        disabled: stage.closer <= 1
+                        on_release: stage.show_all()
+                    FlatButton:
+                        icon: 'plus'
+                        tip: 'Bigger (+), or turn the mouse wheel'
+                        disabled: stage.closer >= 8
+                        on_release: root.zoom_in()
         Bar:
             size_hint_x: None
             width: dp(272)
@@ -1831,7 +1858,7 @@ class Editor(BoxLayout):
         pose = document.pose_at(time, self.move)
         if not self.waited:
             stage.way += pose['travel'] * dt
-        edge = stage.width / stage.zoom / 2 + 60
+        edge = stage.width / stage.whole / 2 + 60
         if abs(stage.way) > edge:
             stage.way = -edge if stage.way > 0 else edge
         # Small steps, or the springs aren't exact
@@ -1842,6 +1869,19 @@ class Editor(BoxLayout):
         self.ids.timeline.time = time
         self.title = f'{time:.2f} of {document.length:.2f} s'
 
+    def zoom_in(self, factor=1.25):
+        """To where the mouse is, or else to the middle"""
+        stage = self.ids.stage
+        x, y = stage.to_widget(*Window.mouse_pos)
+        stage.go_closer(factor, *(
+            (x, y) if stage.collide_point(x, y) else stage.center))
+
+    def zoom_out(self):
+        self.zoom_in(1 / 1.25)
+
+    def zoom_all(self):
+        self.ids.stage.show_all()
+
     def key(self, _, key, code, text, modifiers):
         if self.popup:
             if key == 27:
@@ -1850,6 +1890,11 @@ class Editor(BoxLayout):
         if self.ids.length.focus:
             return False
         letter = chr(key) if 0 < key < 128 else ''
+        view = {'+': self.zoom_in, '=': self.zoom_in, '-': self.zoom_out,
+                '0': self.zoom_all}.get(text if text in ('+', '-') else letter)
+        if view or key in (269, 270):       # Also those next to the numbers
+            (view or (self.zoom_out if key == 269 else self.zoom_in))()
+            return True
         if 'meta' in modifiers or 'ctrl' in modifiers:
             do = {'z': self.redo if 'shift' in modifiers else self.undo,
                   'y': self.redo, 's': self.save, 'c': self.copy_pose,
@@ -2010,6 +2055,13 @@ class EditorApp(App):
                 LINE,
                 item('Add a Pose', 'add_pose', when=own),
                 item('Delete Pose', 'delete_pose', when=on_pose)],
+            'View': [
+                item('Bigger', 'zoom_in', '+', when=lambda editor:
+                     editor.ids.stage.closer < 8),
+                item('Smaller', 'zoom_out', '-', when=lambda editor:
+                     editor.ids.stage.closer > 1),
+                item('Show Everything', 'zoom_all', '0', when=lambda editor:
+                     editor.ids.stage.closer > 1)],
             HELP: [item('How Does It Work?', 'help')]
         }, settings=[
             Item(text, lambda choice=choice: self.choose_colors(choice),

@@ -5,7 +5,7 @@ from kivy.core.image import Image as Picture
 from kivy.core.window import Window
 from kivy.graphics import Color, Ellipse, Line, Quad, Rectangle
 from kivy.metrics import dp
-from kivy.properties import ObjectProperty
+from kivy.properties import NumericProperty, ObjectProperty
 
 import editing
 import partner as partnering
@@ -26,18 +26,22 @@ for side in ('back', 'front'):
         (f'{side.title()} knee', f'shin_{side}', 0, 'thigh'),
         (f'{side.title()} foot', f'foot_{side}', 0, 'leg'),
         (f'{side.title()} toes: turn the foot', f'foot_{side}', 28, 'aim')]
+CLOSEST = 8         # So many times bigger
 SWORD = ('Sword: turn it', 'sword', 70, 'aim')
 
 
 class Stage(Viewport):
     """Shows the fighter, and the dots that you can drag"""
     editor = ObjectProperty()
+    closer = NumericProperty(1)     # 2: everything is twice as big
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.hover = self.dragged = None
         self.textures = {}  # Of the last pictures
         self.way = 0        # How far he has gone
+        self.shift = 0, 0   # How far the view is moved, in pixels
+        self.whole = 1      # The zoom that shows everything
         self.bind(size=self.fit)
         Window.bind(mouse_pos=self.look)
 
@@ -52,8 +56,34 @@ class Stage(Viewport):
             left = 170
             wide = max(left + 375, left + 90 + self.editor.partner.far / size)
         zoom = max(min(self.height / 400, self.width / wide), .01)
-        self.zoom = zoom / size
-        self.origin = [.5 - (wide / 2 - left) * zoom / max(self.width, 1), 64]
+        self.whole = zoom / size
+        x = self.width / 2 - (wide / 2 - left) * zoom
+        y = dp(64)
+        # You can't go further away than the edge of the whole picture
+        a, b = (min(max(there + more, there + (size - there)
+                        - (size - there) * self.closer),
+                    there * self.closer)
+                for there, more, size in ((x, self.shift[0], self.width),
+                                          (y, self.shift[1], self.height)))
+        self.shift = a - x, b - y
+        self.zoom = self.whole * self.closer
+        self.origin = [a / max(self.width, 1), b / dp(1)]
+
+    def go_closer(self, factor, x=None, y=None):
+        """Makes everything bigger or smaller. What is at x, y stays there. It
+        is the middle, if you don't say it."""
+        x, y = self.center if x is None else (x, y)
+        a, b = self.zero
+        before, self.closer = self.closer, min(max(
+            self.closer * factor, 1), CLOSEST)
+        grown = self.closer / before - 1
+        self.shift = (self.shift[0] - (x - a) * grown,
+                      self.shift[1] - (y - b) * grown)
+        self.fit()
+
+    def show_all(self):
+        self.closer, self.shift = 1, (0, 0)
+        self.fit()
 
     def to_screen(self, x, y):
         return super().to_screen(x + self.way, y)
@@ -94,11 +124,17 @@ class Stage(Viewport):
             return False
         moves_picture = self.editor.moves_picture
         if touch.is_mouse_scrolling:
-            if not moves_picture:
-                return False
-            self.editor.zoom_picture(
-                1.03 if touch.button == 'scrolldown' else 1 / 1.03,
-                *self.to_body(*touch.pos))
+            up = touch.button == 'scrolldown'
+            if touch.button not in ('scrolldown', 'scrollup'):
+                return True
+            if moves_picture:
+                self.editor.zoom_picture(1.03 if up else 1 / 1.03,
+                                         *self.to_body(*touch.pos))
+            else:
+                self.go_closer(1.06 if up else 1 / 1.06, *touch.pos)
+            return True
+        if touch.button == 'middle':
+            self.touch_view(touch)
             return True
         if self.editor.playing:
             self.editor.play()
@@ -111,10 +147,14 @@ class Stage(Viewport):
             self.touch_area(touch)
             if not self.dragged:
                 self.touch_partner(touch)
+            if not self.dragged:
+                self.touch_view(touch)
             return True
         handle = self.find(*touch.pos)
         if not handle:
             self.touch_partner(touch)
+            if not self.dragged:
+                self.touch_view(touch)
         if handle and self.editor.begin_change():
             touch.grab(self)
             self.dragged = self.hover = handle
@@ -129,6 +169,10 @@ class Stage(Viewport):
             return False
         if 'area' in touch.ud:
             self.move_area(touch)
+            return True
+        if self.dragged == 'view':
+            self.shift = self.shift[0] + touch.dx, self.shift[1] + touch.dy
+            self.fit()
             return True
         if self.dragged == 'partner':
             self.editor.set_far(touch.ud['far'] + (
@@ -150,6 +194,12 @@ class Stage(Viewport):
         self.fit()
         self.editor.show()
         return True
+
+    def touch_view(self, touch):
+        """An empty place: you look at another part"""
+        if self.closer > 1:
+            touch.grab(self)
+            self.dragged = 'view'
 
     # The one who is hit
 
