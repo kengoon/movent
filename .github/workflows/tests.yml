@@ -55,13 +55,19 @@ jobs:
 
       - name: Run the tests
         shell: bash
+        timeout-minutes: 6
+        env:
+          # The Windows computers here have no graphics card, so OpenGL is
+          # missing there. ANGLE draws with DirectX instead.
+          KIVY_GL_BACKEND: ${{ runner.os == 'Windows' && 'angle_sdl2' || '' }}
         run: |
+          if [ -z "$KIVY_GL_BACKEND" ]; then unset KIVY_GL_BACKEND; fi
           set -o pipefail
           screen=''
           if [ "$RUNNER_OS" = Linux ]; then
             screen="xvfb-run -a -s '-screen 0 1600x1200x24'"
           fi
-          eval "$screen python -m pytest tests --tb=short" 2>&1 | tee tests.txt
+          eval "$screen python -u -m pytest tests -v --tb=short" 2>&1 | tee tests.txt
 
       # So you see what is wrong on the first page of the run
       - name: Show what failed
