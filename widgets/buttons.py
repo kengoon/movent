@@ -131,12 +131,24 @@ class Choice(Hover, Drawn):
     def on_change(self, value):
         pass
 
+    def edges(self):
+        """Where the options begin, and the end. All are as wide as the others,
+        or if a long one doesn't fit then, it gets more than a short one."""
+        count = len(self.options)
+        needs = [text_width(text, 12) + dp(8) for text in self.options]
+        if max(needs) > self.width / count:
+            more = (self.width - sum(needs)) / count
+            wide = [need + more for need in needs]
+        else:
+            wide = [self.width / count] * count
+        return [self.x + sum(wide[:i]) for i in range(count + 1)]
+
     def on_touch_down(self, touch):
         if self.disabled or not self.options or touch.is_mouse_scrolling or (
                 not self.collide_point(*touch.pos)):
             return super().on_touch_down(touch)
-        i = int((touch.x - self.x) / self.width * len(self.options))
-        value = self.options[min(i, len(self.options) - 1)]
+        i = sum(touch.x >= edge for edge in self.edges()[1:-1])
+        value = self.options[i]
         if value != self.value:
             self.value = value
             self.dispatch('on_change', value)
@@ -146,13 +158,14 @@ class Choice(Hover, Drawn):
         box(*self.pos, *self.size, theme.WIDGET)
         if not self.options:
             return
-        wide = self.width / len(self.options)
-        for i, text in enumerate(self.options):
+        edges = self.edges()
+        for text, x, end in zip(self.options, edges, edges[1:]):
+            wide = end - x
             chosen = text == self.value and not self.disabled
             if chosen:
-                box(self.x + i * wide + dp(2), self.y + dp(2), wide - dp(4),
+                box(x + dp(2), self.y + dp(2), wide - dp(4),
                     self.height - dp(4), theme.SELECTED, 5)
-            write(text, self.x + (i + .5) * wide, self.center_y, 12,
+            write(text, x + wide / 2, self.center_y, 12,
                   theme.TEXT if chosen else
                   theme.FAINT if self.disabled else theme.MUTED,
                   'center', width=wide - dp(6))

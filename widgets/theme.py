@@ -5,16 +5,24 @@ All colors and sizes. Change them here, and every widget changes.
 
 Widgets that are already on the screen change at once.
 """
+import pathlib
 import threading
 import time
 from weakref import WeakSet
 
 from kivy.clock import Clock
+from kivy.core.text import LabelBase
 from kivy.event import EventDispatcher
 from kivy.properties import ListProperty, StringProperty
 from kivy.utils import get_color_from_hex, get_hex_from_color
 
 from . import system
+
+# The font of all widgets. Only they use it, so your own labels stay the same.
+FONT = 'Inter'
+FONTS = pathlib.Path(__file__).parent / 'fonts'
+LabelBase.register(FONT, str(FONTS / 'Inter-Regular.ttf'),
+                   fn_bold=str(FONTS / 'Inter-SemiBold.ttf'))
 
 COLORS = {              # dark, light
     'BACK': ('#141516', '#eaecf0'),             # Behind everything
@@ -53,6 +61,7 @@ class Theme(Colors):
     choice = StringProperty()
     LOOK_EVERY = 2      # Seconds between two questions to the computer
 
+    FONT = FONT
     HEIGHT = 28     # Of buttons and fields, in dp
     ROUND = 6
     SMALL, NORMAL, LARGE, HUGE = 11, 13, 16, 24     # Text, in sp

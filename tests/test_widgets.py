@@ -1,6 +1,7 @@
 """The widgets that can be copied into other projects"""
 import ast
 import pathlib
+import shutil
 import sys
 import time
 
@@ -9,11 +10,15 @@ from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.graphics import Color
 from kivy.lang import Builder
+from kivy.metrics import dp
+from kivy.tests.common import UnitTestTouch
+from kivy.uix.label import Label
+from kivy.uix.textinput import TextInput
 
 import widgets
 from widgets import (
-    Choice, Dialog, FileDialog, ItemList, Section, TextField, Timeline,
-    ValueBar, Words)
+    Choice, Dialog, Drawn, FileDialog, ItemList, Section, TextField, Timeline,
+    ValueBar, Words, theme)
 
 FOLDER = pathlib.Path(widgets.__file__).parent
 
@@ -422,3 +427,77 @@ def test_splash_sounds(monkeypatch):
         early.tick(.02)
     early.skip()
     assert log == ['play rise', 'stop rise'] and not early.clock
+
+
+@pytest.fixture(params=['fighter_game', 'rigby2d_fighter'])
+def app(request, tmp_path, monkeypatch):
+    """Movent, as big as its window is at first"""
+    from kivy.uix.boxlayout import BoxLayout
+
+    import character
+    import editor
+    import settings
+    from world import HERE
+    monkeypatch.setattr(character, 'RECENT', tmp_path / 'recent.json')
+    monkeypatch.setattr(settings, 'FILE', tmp_path / 'settings.json')
+    app = editor.EditorApp()
+    app.place = BoxLayout(size=(dp(1280), dp(800)))
+    monkeypatch.setattr(editor.App, '_running_app', app)
+    app.start()
+    app.first = [*app.place.walk()]
+    assert app.choose(shutil.copytree(
+        HERE.parent / 'examples' / request.param,
+        tmp_path.resolve() / request.param)) is None
+    app.editor.size = app.place.size
+    yield app
+    app.editor.close()
+
+
+def test_every_text_has_the_font(app):
+    """Nothing is left in the usual font of Kivy"""
+    app.editor.help()
+    texts = [one for one in (*app.first, *app.place.walk(),
+                             *app.editor.popup.walk())
+             if isinstance(one, (Label, TextInput))]
+    assert len(texts) > 9
+    assert {one.font_name for one in texts} == {theme.FONT}
+    app.editor.popup.dismiss(animation=False)
+
+
+def test_no_text_is_cut_off(app, monkeypatch):
+    from widgets import base
+    cut, texture = set(), base.text_texture
+
+    def look(text, size, bold, width):
+        if width is not None:
+            cut.add(text)
+        return texture(text, size, bold, width)
+    monkeypatch.setattr(base, 'text_texture', look)
+    window = app.editor
+    window.has_partner = True
+    frames(8)
+    cut.clear()         # Only the finished window counts
+    for one in window.walk():
+        if not one.opacity or not one.width:
+            continue        # It is hidden
+        if isinstance(one, Drawn):
+            one.canvas.clear()
+            with one.canvas:
+                one.draw()
+        elif isinstance(one, Label) and one.opacity and one.shorten and (
+                one._label.is_shortened):
+            cut.add(one.text)
+    assert cut == set()
+
+
+def test_a_long_option_gets_more_room():
+    choice = Choice(options=['a', 'b'], value='a', width=dp(200))
+    assert choice.edges() == pytest.approx([0, dp(100), dp(200)])
+    choice.options = ['a', 'something long to read']
+    choice.width = dp(180)
+    first, second, end = choice.edges()
+    assert first == 0 and end == pytest.approx(dp(180)) and second < dp(60)
+    touch = UnitTestTouch(0, 0)
+    touch.pos = touch.x, touch.y = second + 2, 5
+    choice.on_touch_down(touch)
+    assert choice.value == 'something long to read'

@@ -49,6 +49,7 @@ class Toned(Label):
     tone = StringProperty('MUTED')
 
     def __init__(self, **kwargs):
+        kwargs.setdefault('font_name', theme.FONT)
         super().__init__(**kwargs)
         self.fbind('tone', self.redraw)
         theme.watch(self)

@@ -5,6 +5,9 @@ everything is drawn with lines and boxes.
 
 **To use them in another project, copy this folder into it.** Nothing else is needed.
 
+The font is [Inter](https://rsms.me/inter/). It is in the folder `fonts`, together with its license. To use another one, change
+`FONT` and the two files in `theme.py`. For your own labels, write `font_name: 'Inter'`.
+
 See all of them:
 
 ```bash

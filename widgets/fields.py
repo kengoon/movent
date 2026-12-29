@@ -118,6 +118,7 @@ Builder.load_string('''
     hint_text_color: theme.FAINT
     cursor_color: theme.ACCENT
     selection_color: theme.faded(theme.ACCENT, .4)
+    font_name: theme.FONT
     font_size: '13sp'
     multiline: False
     write_tab: False

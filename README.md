@@ -211,3 +211,5 @@ The [page for developers](https://kengoon.github.io/movent/docs/developers/) exp
 ## License
 
 [MIT](LICENSE). The moves you make with Movent are yours.
+
+The font is [Inter](https://rsms.me/inter/), under the [SIL Open Font License](widgets/fonts/OFL.txt).

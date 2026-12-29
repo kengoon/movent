@@ -311,6 +311,7 @@ Builder.load_string('''
                     text: root.guide
                     markup: True
                     text_size: self.width, None
+                    font_name: theme.FONT
                     font_size: '12sp'
                     line_height: 1.15
                     color: theme.TEXT

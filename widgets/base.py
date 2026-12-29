@@ -17,8 +17,9 @@ from .theme import theme
 
 @lru_cache(400)
 def text_texture(text, size, bold, width):
-    label = Text(text=text, font_size=size, bold=bold, shorten=bool(width),
-                 shorten_from='right', text_size=(width, None))
+    label = Text(text=text, font_name=theme.FONT, font_size=size, bold=bold,
+                 shorten=bool(width), shorten_from='right',
+                 text_size=(width, None))
     label.refresh()
     return label.texture
 
