@@ -82,7 +82,10 @@ The pictures on the bones. The first one in the list is at the back.
 {"name": "head", "bone": "head", "start": 10, "end": 34, "radius": 15}
 ```
 
-It is a line on the bone from `start` to `end`, and `radius` makes it thick.
+It is a line on the bone from `start` to `end`, and `radius` makes it thick. If it is not in the middle of the bone,
+`y` says how far it is to the side.
+
+You don't have to write this. [Drag them in Movent](../touch-areas/).
 
 ## The atlas
 

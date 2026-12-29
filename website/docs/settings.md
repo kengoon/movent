@@ -91,7 +91,6 @@ These switches only change what you see. Your move stays the same.
 
 | Setting | What it does |
 |---|---|
-| **The touch areas** | Shows where the body can be touched. |
 | **The poses next to it** | Shows the pose before and the next one as light shadows. |
 | **The sword in his hand** | Gives the fighter the sword, if there is one. |
 
@@ -105,7 +104,7 @@ They appear when you put a [photo or a video](../photo-or-video/) behind her.
 
 ## Touch area
 
-Only for characters from Rigby2D. See [Touch areas](../touch-areas/).
+It appears when **Touch areas** is on, on the left. Then the settings of the pose are away. See [Touch areas](../touch-areas/).
 
 ## Not shown here
 

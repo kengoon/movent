@@ -499,6 +499,74 @@ def zoom():
 
 
 @scene
+def areas():
+    """The touch area of the head gets smaller, and that of the chest moves"""
+    def story(studio, editor):
+        import editing
+        shot, stage = studio.camera.picture, editor.ids.stage
+
+        def place(end):
+            area = editor.document.area(editor.area)
+            spot = editor.body.places(editor.pose)[area['bone']]
+            along = area[end] if end != 'all' else (
+                area['start'] + area['end']) / 2
+            return stage.to_window(*stage.to_screen(*editing.Body.point(
+                spot, along, area.get('y', 0))))
+
+        def drag(end, x, y):
+            """x, y: along the bone, and to its side"""
+            mouse, area = studio.mouse, editor.document.area(editor.area)
+            spot = editor.body.places(editor.pose)[area['bone']]
+            yield from mouse.go(*place(end), .6)
+            mouse.down = True
+            editor.begin_area()
+            first = editing.Body.local(
+                spot, *stage.to_body(*stage.to_widget(mouse.x, mouse.y)))
+            a, b = stage.to_window(*stage.to_screen(*editing.Body.point(
+                spot, first[0] + x, first[1] + y)))
+            for _ in mouse.go(a, b, .9):
+                here = editing.Body.local(
+                    spot, *stage.to_body(*stage.to_widget(mouse.x, mouse.y)))
+                editor.document.drag_area(
+                    editor.area, end, *(here if end != 'all' else
+                                        (here[0] - first[0],
+                                         here[1] - first[1])))
+                first = here
+                editor.show()
+                yield
+            mouse.down = False
+
+        def steps():
+            yield from wait(.4)
+            yield from studio.click(editor.ids.area_title.children[-1],
+                                    lambda: setattr(editor, 'shows_areas',
+                                                    True))
+            yield from wait(.8)
+            yield from drag('end', 16, 0)
+            yield from wait(.2)
+            yield from drag('end', -20, 0)
+            yield from wait(.5)
+            yield from studio.mouse.go(*place('all'), .2)
+            editor.select_area('Chest')
+            yield from drag('all', 0, -4)
+            yield from wait(.3)
+            editor.select_area('Head')
+            studio.mouse.hide()
+            yield from wait(.4)
+            shot('areas')
+            yield from wait(.4)
+            yield from studio.play(2.2)
+            editor.stop()
+        editor.go(.31)
+        editor.ids.speed.value = 'Half'
+        yield from wait(.3)
+        studio.camera.begin('areas')
+        yield from studio.film(steps())
+        studio.camera.end()
+    Studio('fighter_game').record(story)
+
+
+@scene
 def several():
     """Four poses are chosen, and the hips go lower in all of them"""
     def story(studio, editor):

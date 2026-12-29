@@ -6,7 +6,7 @@ description: What is where.
 | Place | What is there | Read more |
 |---|---|---|
 | Top | Your character, undo, redo, colors, help and **Save** | Below |
-| Left | All moves. For Rigby2D, the touch areas are below them. | [The list of moves](../moves/) |
+| Left | All moves. Below them is the switch for the touch areas. | [The list of moves](../moves/), [Touch areas](../touch-areas/) |
 | Middle | The fighter and her dots | [The fighter](../the-fighter/) |
 | Right | The settings | [The settings](../settings/) |
 | Bottom | The timeline | [The timeline](../timeline/) |

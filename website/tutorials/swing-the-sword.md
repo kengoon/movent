@@ -37,7 +37,7 @@ The hand stays, and only the sword turns.
 
 1. Go to the moment of the cut.
 2. Next to **Hits with**, look if it says **Sword**. If not, choose it.
-3. Turn on **The touch areas** under **Show**, and press the space bar. The blade gets red while it hits.
+3. Turn on **Touch areas** on the left, and press the space bar. The blade gets red while it hits.
 
 ## Step 6: Save it, and try it
 

@@ -22,7 +22,7 @@ Use <kbd>Cmd</kbd> on a Mac, and <kbd>Ctrl</kbd> on Windows and Linux.
 | Key | What it does |
 |---|---|
 | <kbd>Left</kbd> and <kbd>Right</kbd> | The pose before, and the next pose |
-| <kbd>Delete</kbd> | Delete this pose |
+| <kbd>Delete</kbd> | Delete this pose. If the touch areas are on: delete the chosen one |
 | <kbd>Shift</kbd> and click a diamond | Choose several poses |
 | <kbd>Cmd</kbd> + <kbd>A</kbd> | Choose all poses |
 | <kbd>Esc</kbd> | Only one pose again |

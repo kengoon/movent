@@ -19,6 +19,7 @@ They open small windows for a moment. Your settings and your drafts are not touc
 | `editing.py` | Poses, undo and saving, without a window |
 | `character.py`, `asking.py` | Find the files of a character, and ask for what is missing |
 | `rigby2d.py`, `rig.py` | Read an export of Rigby2D |
+| `areas.py` | The touch areas: make, drag and delete them |
 | `extras.py` | Hits and touch areas for an export |
 | `send.py` | Sends a move or a whole character into a game |
 | `partner.py` | The other fighter, and if a move reaches |
