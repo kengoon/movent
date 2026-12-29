@@ -202,3 +202,109 @@ def test_the_hit_stays_inside(document):
     assert document.data['hit']['to'] == .5
     document.set_hit(None, 0)
     assert 'hit' not in document.data
+
+
+# The speed between two poses
+
+def two_poses(document, **more):
+    """A new move: 100 to the right, and a leg that goes up"""
+    document.new('new_move')
+    document.poses[1].update(x=100, **more)
+    document.poses[1]['angles']['thigh_back'] += 90
+    return document
+
+
+@pytest.mark.parametrize('way, early, late', [
+    ('slow_start', 9, 64), ('slow_end', 51, 96), ('explode', 1, 41)])
+def test_ways(document, way, early, late):
+    """How far he is after 0.3 and 0.8 of the way"""
+    two_poses(document)
+    start, end = document.pose_at(0), document.pose_at(.6)
+    document.set_way(0, way)
+    assert len(document.poses) == 2
+    assert document.pose_at(0) == start and document.pose_at(.6) == end
+    assert document.pose_at(.18)['x'] == pytest.approx(early, abs=1.5)
+    assert document.pose_at(.48)['x'] == pytest.approx(late, abs=1.5)
+    # It never goes back or too far
+    xs = [document.pose_at(.6 * i / 100)['x'] for i in range(101)]
+    assert xs == sorted(xs) and xs[-1] == 100
+    document.set_way(0, None)
+    assert 'way' not in document.poses[0]
+    assert document.pose_at(.3)['x'] == pytest.approx(50)
+
+
+@pytest.mark.parametrize('way', editing.WAYS)
+def test_a_way_does_not_change_how_far_he_walks(document, way):
+    two_poses(document, travel=200)
+    document.poses[0]['travel'] = 200
+    document.set_way(0, way)
+    move = document.move()
+    assert sum(document.pose_at(.0005 + i * .001, move)['travel'] * .001
+               for i in range(600)) == pytest.approx(120, rel=.03)
+
+
+def test_the_game_gets_the_ways(document, body):
+    """The file has poses in between, and Movent hides them again"""
+    two_poses(document).set_way(0, 'explode')
+    document.save()
+    data = json.loads((document.folder / 'new_move.json').read_text())
+    assert len(data['poses']) == 2 + len(editing.WAYS['explode'])
+    game = editing.Move('new_move', body.skeleton.bones, data)
+    other = editing.Document(body, document.folder)
+    other.open('new_move')
+    assert len(other.poses) == 2 and other.way(0) == 'explode'
+    assert not other.changed
+    for i in range(31):
+        time = i * .02
+        now, x = document.pose_at(time), game.pose_at(time)[0]
+        assert now['x'] == pytest.approx(x, abs=.05)
+        assert now['angles']['thigh_back'] == pytest.approx(
+            other.pose_at(time)['angles']['thigh_back'], abs=.05)
+    first = other._copy()
+    other.save()
+    assert json.loads((document.folder / 'new_move.json').read_text()
+                      ) == data | {'edited': True}
+    assert other._copy() == first
+
+
+def test_ways_in_a_loop(document):
+    document.open('walk')
+    last = len(document.poses) - 1
+    document.set_way(last, 'slow_end')
+    assert document.leg_at(document.length - .01) == last
+    document.pose_at(document.length - .01)
+    document.set_way(0, 'explode')
+    document.set_loop(False)
+    assert 'way' not in document.poses[-1]      # Nothing comes after it
+    assert document.leg_at(document.length) is None
+    document.set_loop(True)
+    assert document.way(last) == 'slow_end'
+
+
+def test_fewer_poses_keep_the_ways(document):
+    document.open('kick')
+    time = document.poses[3]['time'], document.poses[4]['time']
+    document.set_way(3, 'explode')
+    document.fewer()
+    i = document.pose_near(time[0])
+    assert document.way(i) == 'explode'
+    assert document.poses[i + 1]['time'] == time[1]
+
+
+def test_very_close_poses_can_have_a_way(document):
+    two_poses(document)
+    document.set_time(1, .001)
+    for way in editing.WAYS:
+        document.set_way(0, way)
+        document.save()
+        document.open('new_move')
+        assert document.way(0) == way
+
+
+def test_a_way_that_movent_does_not_know(document):
+    file = document.folder / 'jab.json'
+    data = json.loads(file.read_text())
+    data['poses'][0]['way'] = 'teleport'
+    file.write_text(json.dumps(data))
+    document.open('jab')
+    assert document.way(0) is None

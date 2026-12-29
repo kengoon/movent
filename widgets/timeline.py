@@ -15,6 +15,8 @@ class Timeline(Drawn):
     Shows the time from 0 to **length** in seconds.
 
     keys: times that are drawn as diamonds. They can be dragged.
+    links: a text for each key. If it isn't empty, the way from this key to the
+    next one is colored, and the text is written on it.
     span: two times, drawn as a colored bar with the text **span_text**. Both
     ends can be dragged.
     end_moves: if the end of the time can be dragged, too
@@ -30,12 +32,13 @@ class Timeline(Drawn):
     time = NumericProperty(0)
     length = NumericProperty(1)
     keys = ListProperty()
+    links = ListProperty()
     span = ListProperty()
     span_text = StringProperty()
     end_moves = BooleanProperty(False)
     rows = ListProperty(['Keys', 'Range'])
-    redraw_on = ('time', 'length', 'keys', 'span', 'span_text', 'end_moves',
-                 'rows', 'seen')
+    redraw_on = ('time', 'length', 'keys', 'links', 'span', 'span_text',
+                 'end_moves', 'rows', 'seen')
     seen = NumericProperty(1)       # So many seconds fit in
     dragged = None
     __events__ = ('on_seek', 'on_grab', 'on_key', 'on_end', 'on_span',
@@ -172,6 +175,18 @@ class Timeline(Drawn):
         middle = self.row(0)
         Color(*theme.faded(theme.MUTED, .35))
         Line(points=(start, middle, end, middle), width=dp(1))
+        for i, text in enumerate(self.links[:len(self.keys)]):
+            if not text:
+                continue
+            a, b = (self.x_of(time) for time in (
+                [*self.keys, self.length][i:i + 2]))
+            Color(*theme.ACCENT)
+            Line(points=(a, middle, b, middle), width=dp(1.6), cap='none')
+            wide = text_width(text, 11) + dp(12)
+            if wide < b - a - dp(20):
+                box((a + b - wide) / 2, middle - dp(9), wide, dp(18),
+                    theme.ACCENT, 9)
+                write(text, (a + b) / 2, middle, 11, theme.ON_ACCENT, 'center')
         if self.end_moves:
             box(end - dp(2.5), middle - dp(10), dp(5), dp(20), theme.GOOD, 2)
         chosen = [i for i, key in enumerate(self.keys)

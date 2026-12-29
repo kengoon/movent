@@ -41,6 +41,7 @@ between. This is a jump kick, made from nothing:
 | | |
 |---|---|
 | **Drag the dots** | Hips, waist, head, hands, elbows, knees and feet. The feet can stay on the ground while the body moves. |
+| **Let it explode** | Choose how fast she goes to the next pose: even, slow start, slow end or explode. |
 | **Say when it hits** | Choose the hand, the foot or the sword, and how hard it is. Your game reads it from the same file. |
 | **Copy a real move** | Put a video behind your fighter, and drag the dots onto the person. |
 | **Bring your Rigby2D character** | Open the export, add the hits and the touch areas, and send everything to your game with one click. |
@@ -177,7 +178,6 @@ Movent never changes the files of Rigby2D. For now, Rigby2D is the only rig edit
 
 ## What comes next
 
-- [ ] The speed between two poses: start slowly, then explode
 - [ ] A second fighter to hit
 - [ ] Zoom in on the fighter
 - [ ] Swap front and back with one click

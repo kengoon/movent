@@ -61,6 +61,13 @@ SIZE, LEAST = (1280, 800), (1100, 640)      # Of the window
 LIMBS = {'Nothing': None, 'Front hand': 'hand_front', 'Back hand': 'hand_back',
          'Front foot': 'foot_front', 'Back foot': 'foot_back',
          'Sword': 'sword'}
+SPEED_NAMES = {'Even': None, 'Slow start': 'slow_start',
+               'Slow end': 'slow_end', 'Explode': 'explode'}
+SPEED_TEXTS = {
+    'Even': 'The same speed all the way.',
+    'Slow start': 'Slow first, then faster. Good for lifting a leg.',
+    'Slow end': 'Fast first, then slower. Good for coming back.',
+    'Explode': 'Almost still, then very fast. Good for a kick or a punch.'}
 POWERS = {'Light': .35, 'Hard': .75, 'Very hard': 1}
 # What to do with a photo or a video. The first step is only for a video.
 STEPS = [
@@ -91,8 +98,9 @@ HELP_GAME = """\
 2. Click on a time in the timeline.
 3. Drag the dots of the fighter. That makes a pose.
 4. Press the space bar to watch it.
-5. Does it hit? Choose with what under [b]The hit[/b].
-6. Click [b]Save[/b], and start the game again.
+5. Too even? Choose [b]Explode[/b] for the way to the kick.
+6. Does it hit? Choose with what under [b]The hit[/b].
+7. Click [b]Save[/b], and start the game again.
 
 Blue dots are his front side, orange dots his back side.
 
@@ -436,6 +444,17 @@ Builder.load_string('''
                             active: root.feet
                             on_change: root.feet = args[1]
                     Section:
+                        title: 'The way to the next pose'
+                        shown: root.can_edit
+                        Choice:
+                            id: way
+                            options: root.ways
+                            value: 'Even'
+                            disabled: root.leg < 0
+                            on_change: root.set_way(args[1])
+                        Words:
+                            text: 'This is the last pose. Go to one before it.' if root.leg < 0 else root.way_texts.get(way.value, '')
+                    Section:
                         title: 'The hit'
                         BoxLayout:
                             size_hint_y: None
@@ -650,6 +669,9 @@ class Editor(BoxLayout):
     time = NumericProperty(0)
     limbs = ListProperty()
     powers = list(POWERS)
+    ways = list(SPEED_NAMES)
+    way_texts = SPEED_TEXTS
+    leg = NumericProperty(0)    # The pose before now, or -1 after the last one
     can_edit = BooleanProperty(True)    # False for an export from Rigby2D
     skin = StringProperty('default')
     area = StringProperty()             # The touch area that is chosen
@@ -753,6 +775,11 @@ class Editor(BoxLayout):
             ids.shoulders.value = self.body.twist(pose, 'shoulders')
             ids.hips.value = self.body.twist(pose, 'hips')
             ids.travel.value = pose['travel']
+            leg = document.leg_at(self.time)
+            self.leg = -1 if leg is None else leg
+            way = None if leg is None else document.way(leg)
+            ids.way.value = next(name for name, one in SPEED_NAMES.items()
+                                 if one == way)
         else:
             self.show_area()
         hit = document.hit
@@ -786,6 +813,9 @@ class Editor(BoxLayout):
         # Those of Rigby2D are very many, and they can't be changed here
         timeline.keys = [pose['time'] for pose in document.poses
                          ] if self.can_edit else []
+        names = {way: name for name, way in SPEED_NAMES.items() if way}
+        timeline.links = [names.get(pose.get('way'), '')
+                          for pose in document.poses] if self.can_edit else []
         timeline.end_moves = document.loop and self.can_edit
         hit = document.hit
         timeline.span = [hit['from'], hit['to']] if hit else []
@@ -1571,6 +1601,10 @@ class Editor(BoxLayout):
         if self.change(self.document.fewer):
             self.say(f'{before} poses before, {len(self.document.poses)} now. '
                      'It looks almost the same.')
+
+    def set_way(self, name):
+        if self.change(self.document.set_way, self.leg, SPEED_NAMES[name]):
+            self.say(f'{name}: {SPEED_TEXTS[name]}')
 
     def set_loop(self, loop):
         self.change(self.document.set_loop, loop)

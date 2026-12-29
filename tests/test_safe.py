@@ -240,3 +240,25 @@ def test_not_for_rigby(app, tmp_path):
     ids = app.editor.ids
     for button in ids.rename_button, ids.delete_button:
         assert button.parent is None
+
+
+def test_choose_a_way(app, game):
+    assert app.choose(game) is None
+    window = app.editor
+    window.choose('kick')
+    poses = [pose['time'] for pose in window.document.poses]
+    window.go(poses[2])
+    window.ids.way.dispatch('on_change', 'Explode')
+    assert window.document.way(2) == 'explode'
+    assert window.ids.way.value == 'Explode'
+    assert window.ids.timeline.links[2] == 'Explode'
+    # It belongs to the whole way, and makes no new pose
+    window.go((poses[2] + poses[3]) / 2)
+    assert window.ids.way.value == 'Explode'
+    window.go(poses[3])
+    assert window.ids.way.value == 'Even'
+    assert len(window.document.poses) == len(poses)
+    window.go(poses[-1])
+    assert window.leg == -1 and window.ids.way.disabled
+    window.undo()
+    assert window.document.way(2) is None

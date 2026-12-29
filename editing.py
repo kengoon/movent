@@ -37,6 +37,22 @@ def keep(file):
         number += 1
 
 
+def _way(far, speed, *times):
+    return [(s, far(s), speed(s)) for s in times]
+
+
+# How he goes from one pose to the next. For each pose in between: when it is,
+# how far he is then (both from 0 to 1), and how fast he is compared to an even
+# way.
+WAYS = {
+    'slow_start': _way(lambda s: s ** 2, lambda s: 2 * s, .2, .4, .6, .8),
+    'slow_end': _way(lambda s: 1 - (1 - s) ** 2, lambda s: 2 * (1 - s),
+                     .2, .4, .6, .8),
+    # He nearly waits, and then it bursts out of him
+    'explode': _way(lambda s: s ** 4, lambda s: 4 * s ** 3,
+                    .3, .5, .65, .78, .9)}
+
+
 class Body:
     """The skeleton. A pose is a dict with x, y, travel and angles."""
 
@@ -208,15 +224,17 @@ class Document:
         first = self._read_move('stand')['poses'][0] if (
             self.folder / 'stand.json').exists() else self.body.full({})
         self._start(name, {'loop': False, 'poses': [
-            first | {'time': 0}, copy.deepcopy(first) | {'time': .6}]})
+            self.body.full(first) | {'time': time} for time in (0, .6)]})
 
     def _start(self, name, data):
         self.name = name
         travel = data.pop('travel', 0)
+        # Movent makes the poses in between again when they are needed
         data['poses'] = [
             {'time': pose['time']}
             | self.body.full({'travel': travel} | pose)
-            for pose in data['poses']]
+            | ({'way': pose['way']} if pose.get('way') in WAYS else {})
+            for pose in data['poses'] if not pose.get('between')]
         self.data = data
         self.undos, self.redos, self.saved = [], [], None
 
@@ -268,7 +286,7 @@ class Document:
 
     def save(self):
         """Saves it. The first time, the original goes to moves/backup."""
-        data = copy.deepcopy(self.data)
+        data = copy.deepcopy(self.written(self.data))
         self.move()     # It complains if something is wrong
         speeds = {round(pose['travel'], 1) for pose in data['poses']}
         for pose in data['poses']:
@@ -345,9 +363,64 @@ class Document:
     def length(self):
         return self.data['length'] if self.loop else self.poses[-1]['time']
 
-    def move(self):
+    def move(self, data=None):
         """The same calculation as in the game"""
-        return Move(self.name, self.body.skeleton.bones, self.data)
+        return Move(self.name, self.body.skeleton.bones,
+                    self.written(data or self.data))
+
+    # The speed between two poses
+
+    def legs(self, data=None):
+        """Every pose together with the next one. In a loop, the first one
+        comes after the last one."""
+        data = data or self.data
+        poses = data['poses']
+        after = poses[1:]
+        if data.get('loop'):
+            after = after + [poses[0] | {'time': data['length']}]
+        return list(zip(poses, after))
+
+    def leg_at(self, time):
+        """Index of the pose where the way at this time begins. None after
+        the last one."""
+        return next((i for i, (a, b) in enumerate(self.legs())
+                     if a['time'] - .004 <= time < b['time'] - .004), None)
+
+    def way(self, i):
+        return self.poses[i].get('way')
+
+    def set_way(self, i, way):
+        """How he goes from this pose to the next one: a name in WAYS, or
+        None for even"""
+        if way is None:
+            self.poses[i].pop('way', None)
+        else:
+            WAYS[way]
+            self.poses[i]['way'] = way
+
+    def written(self, data):
+        """What the game gets. It only knows poses, so a way becomes a few
+        poses in between."""
+        if not any('way' in pose for pose in data['poses']):
+            return data
+        poses = []
+        for a, b in self.legs(data):
+            poses.append(a)
+            for s, far, speed in WAYS.get(a.get('way'), ()):
+                def mix(old, new):
+                    return old + (new - old) * far
+                poses.append({
+                    'time': a['time'] + (b['time'] - a['time']) * s,
+                    'between': True,
+                    'x': mix(a['x'], b['x']), 'y': mix(a['y'], b['y']),
+                    # If the legs are faster, the ground is faster too
+                    'travel': mix(a['travel'], b['travel']) * speed,
+                    'angles': {
+                        name: angle + shortest(b['angles'][name] - angle) * far
+                        for name, angle in a['angles'].items()}})
+        if not data.get('loop'):
+            poses.append(data['poses'][-1])
+        return data | {'poses': poses}
 
     def pose_at(self, time, move=None):
         values = (move or self.move()).pose_at(time)
@@ -413,6 +486,7 @@ class Document:
                 del self.poses[-1]
         else:
             last = copy.deepcopy(self.poses[0]) | {'time': self.length}
+            last.pop('way', None)
             self.poses.append(last)
             self.data.pop('length')
             self.data.pop('start', None)
@@ -450,9 +524,12 @@ class Document:
         every = self.poses
         last = len(every) - 1
         keep = {0} if self.loop else {0, last}
+        # Where you have chosen a speed, both poses stay
+        keep |= {j for i in range(last + 1) if self.way(i)
+                 for j in (i, i + 1) if j <= last}
         while True:
             data = self.data | {'poses': [every[i] for i in sorted(keep)]}
-            move = Move(self.name, self.body.skeleton.bones, data)
+            move = self.move(data)
             errors = [(self._error(i, self.pose_at(every[i]['time'], move)), i)
                       for i in range(last + 1) if i not in keep]
             if not errors or max(errors)[0] <= 1:

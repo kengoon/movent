@@ -36,7 +36,7 @@ import widgets
 | `Words` | A text with several lines | `text`, `tone` |
 | `Dialog` | A small window that asks something | `title`, `text` |
 | `FileDialog` | Chooses a file or a folder | `endings`, `path` |
-| `Timeline` | Time with keys | `time`, `length`, `keys`, `span` |
+| `Timeline` | Time with keys | `time`, `length`, `keys`, `links`, `span` |
 | `Splash` | A small window without a title bar, while a program starts | `title`, `text`, `seconds` |
 | `Viewport` | A field with a grid to draw in | `zoom`, `origin` |
 
