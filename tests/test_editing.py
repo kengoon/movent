@@ -308,3 +308,86 @@ def test_a_way_that_movent_does_not_know(document):
     file.write_text(json.dumps(data))
     document.open('jab')
     assert document.way(0) is None
+
+
+def assert_swapped(body, before, after):
+    for bone in body.bones:
+        if bone == 'sword':
+            continue        # It stays in the front hand
+        assert after[bone] == pytest.approx(
+            before[editing.other_side(bone)], abs=1e-6), bone
+
+
+def test_swap_the_whole_move(document, body):
+    before = [body.places(pose) for pose in document.poses]
+    data = document._copy()
+    assert document.swap()
+    after = [body.places(pose) for pose in document.poses]
+    # It begins and ends as the fighter stands. The rest is swapped.
+    assert after[0] == before[0] and after[-1] == before[-1]
+    for old, new in zip(before[1:-1], after[1:-1]):
+        assert_swapped(body, old, new)
+    assert document.hit['with'] == 'foot_front'
+    document.swap()
+    assert document._copy() == data
+
+
+@pytest.mark.parametrize('name', ['walk', 'stand'])
+def test_swap_everything(document, body, name):
+    document.open(name)
+    before = [body.places(pose) for pose in document.poses]
+    assert not document.swap()
+    for old, pose in zip(before, document.poses):
+        assert_swapped(body, old, body.places(pose))
+
+
+def test_swap_a_move_after_stand_is_swapped(document, body):
+    """So you can turn a whole fighter to the other side"""
+    document.open('stand')
+    document.swap()
+    document.save()
+    document.open('kick')
+    assert not document.swap()
+    stand = document._read_move('stand')['poses'][0]
+    assert document.poses[0]['angles'] == stand['angles']
+
+
+def test_swap_without_stand(document, body):
+    (document.folder / 'stand.json').unlink()
+    assert not document.swap()
+
+
+def test_swap_only_one_pose(document, body):
+    old = [json.dumps(pose) for pose in document.poses]
+    before = body.places(document.poses[3])
+    document.swap_pose(3)
+    assert_swapped(body, before, body.places(document.poses[3]))
+    assert [i for i, pose in enumerate(document.poses)
+            if json.dumps(pose) != old[i]] == [3]
+    assert document.hit['with'] == 'foot_back'
+
+
+def test_swap_if_the_sides_are_built_differently(body):
+    data = json.loads(json.dumps(body.data))
+    for bone in data['bones']:
+        if bone['name'] == 'thigh_front':
+            bone['angle'] = 30
+    other = editing.Body(data)
+    pose = other.full({'angles': {'thigh_front': 10, 'thigh_back': -20}})
+    before = other.places(pose)
+    other.swap(pose)
+    assert_swapped(other, before, other.places(pose))
+
+
+def test_a_sword_can_not_be_swapped(document):
+    document.open('slash')
+    before = document._copy()
+    with pytest.raises(ValueError, match='sword'):
+        document.swap()
+    assert document._copy() == before
+
+
+def test_other_side():
+    assert editing.other_side('hand_front') == 'hand_back'
+    assert editing.other_side('hand_back') == 'hand_front'
+    assert editing.other_side('head') == 'head'

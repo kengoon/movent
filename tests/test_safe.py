@@ -262,3 +262,27 @@ def test_choose_a_way(app, game):
     assert window.leg == -1 and window.ids.way.disabled
     window.undo()
     assert window.document.way(2) is None
+
+
+def test_swap(app, game):
+    assert app.choose(game) is None
+    window = app.editor
+    window.choose('kick')
+    window.swap_move()
+    assert window.ids.limb.value == 'Front foot'
+    assert 'front foot' in window.message and 'stand' in window.message
+    window.undo()
+    assert window.ids.limb.value == 'Back foot'
+    # Between two poses, it makes a new one
+    poses = window.document.poses
+    count = len(poses)
+    window.go((poses[2]['time'] + poses[3]['time']) / 2)
+    window.swap_pose()
+    assert len(window.document.poses) == count + 1
+    window.choose('slash')
+    if window.popup:        # It asks about the changes
+        window.popup.answer("Don't save")
+    window.document.open('slash')
+    window.show()
+    window.swap_move()
+    assert window.message_is_bad and 'sword' in window.message

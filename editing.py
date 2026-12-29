@@ -53,6 +53,14 @@ WAYS = {
                     .3, .5, .65, .78, .9)}
 
 
+def other_side(name):
+    """'foot_back' is 'foot_front', and the other way round"""
+    for one, other in SIDES, SIDES[::-1]:
+        if name.endswith(f'_{one}'):
+            return name.removesuffix(one) + other
+    return name
+
+
 class Body:
     """The skeleton. A pose is a dict with x, y, travel and angles."""
 
@@ -147,6 +155,17 @@ class Body:
             x, y, angle = before[f'foot_{side}']
             self.reach(pose, 'leg', side, x, y)
             self.turn(pose, f'foot_{side}', angle)
+
+    def swap(self, pose):
+        """The front side does what the back side did, and the other way
+        round. Bones that are there only once, such as a sword, stay."""
+        old = dict(pose['angles'])
+        for name, bone in self.bones.items():
+            other = self.bones.get(other_side(name), bone)
+            # The two sides can be built differently
+            more = other['angle'] - bone['angle']
+            angle = old[other['name']]
+            pose['angles'][name] = shortest(angle + more) if more else angle
 
     def twist(self, pose, what, value=None):
         """How far the shoulders or the hips are turned. With a value, it turns
@@ -536,6 +555,39 @@ class Document:
                 break
             keep.add(max(errors)[1])
         self.data['poses'] = data['poses']
+
+    def swap_pose(self, i):
+        self.body.swap(self.poses[i])
+
+    def swap(self):
+        """The whole move, and what it hits with. If it begins or ends like
+        'stand', this stays: in the game, it comes from there, and the legs
+        would jump. Returns if something stayed."""
+        hit = self.hit
+        if hit and hit['with'] == 'sword':
+            raise ValueError('The sword is always in the front hand, so a '
+                             'move with the sword can not be swapped')
+        stays = [i for i in {0, len(self.poses) - 1}
+                 if self._is_stand(self.poses[i])]
+        for i, pose in enumerate(self.poses):
+            if i not in stays:
+                self.body.swap(pose)
+        if hit and other_side(hit['with']) in [
+                area['name'] for area in self.areas]:
+            hit['with'] = other_side(hit['with'])
+        return bool(stays)
+
+    def _is_stand(self, pose):
+        if self.name == 'stand' or self.loop:
+            return False
+        try:
+            stand = self._read_move('stand')['poses'][0]
+        except (OSError, ValueError):
+            return False
+        angles = self.body.full(stand)['angles']
+        return all(abs(shortest(angle - pose['angles'][name])) < 3
+                   for name, angle in angles.items()
+                   if other_side(name) in angles and other_side(name) != name)
 
     # When it hits
 

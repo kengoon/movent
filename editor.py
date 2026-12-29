@@ -445,6 +445,12 @@ Builder.load_string('''
                             tip: 'Turn it off for a jump'
                             active: root.feet
                             on_change: root.feet = args[1]
+                        FlatButton:
+                            text: 'Swap front and back'
+                            icon: 'swap'
+                            size_hint_x: 1
+                            tip: 'Only this pose: the front leg does what the back leg did'
+                            on_release: root.swap_pose()
                     Section:
                         title: 'The way to the next pose'
                         shown: root.can_edit
@@ -560,6 +566,12 @@ Builder.load_string('''
                             size_hint_x: 1
                             tip: 'The same move with fewer poses, so it is easier to change'
                             on_release: root.fewer()
+                        FlatButton:
+                            text: 'Swap front and back'
+                            icon: 'swap'
+                            size_hint_x: 1
+                            tip: 'All poses: a kick with the back leg is one with the front leg'
+                            on_release: root.swap_move()
                     Section:
                         title: 'Show'
                         SwitchRow:
@@ -1694,6 +1706,23 @@ class Editor(BoxLayout):
         if self.change(self.document.fewer):
             self.say(f'{before} poses before, {len(self.document.poses)} now. '
                      'It looks almost the same.')
+
+    def swap_pose(self):
+        if self.begin_change():
+            self.document.swap_pose(self.document.pose_near(self.time))
+            self.say('Front and back are swapped in this pose.')
+            self.show()
+
+    def swap_move(self):
+        stays = []
+        if not self.change(lambda: stays.append(self.document.swap())):
+            return
+        text = 'Front and back are swapped.'
+        if self.document.hit:
+            text += f' It hits with the {self.ids.limb.value.lower()} now.'
+        if stays[0]:
+            text += ' It still begins or ends like "stand".'
+        self.say(text)
 
     def set_way(self, name):
         if self.change(self.document.set_way, self.leg, SPEED_NAMES[name]):
