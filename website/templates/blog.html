@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">News</p><h1>Devlog</h1><p class="lead">What is new in Movent, and how it is made.</p></div>
+<div class="wrap page"><div class="grid">
+{% for page in posts %}
+<a class="card" href="{{ root }}blog/{{ page.name }}/"><small>{{ page.date }}</small><h3>{{ page.title }}</h3><p>{{ page.description }}</p><span class="go">Read it</span></a>
+{% endfor %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">Learn</p><h1>Tutorials</h1><p class="lead">Start with number 1, and go on. Every step says where to click, and what you should see. You don't need to know anything about animation.</p></div>
+<div class="wrap page"><div class="grid">
+{% for page in tutorials %}
+<a class="card" href="{{ root }}tutorials/{{ page.name }}/"><span class="sign">{{ loop.index }}</span><h3>{{ page.title }}</h3><p>{{ page.description }}</p><span class="go">Start</span></a>
+{% endfor %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">Which one do I need?</p><h1>Movent and Rigby2D</h1><p class="lead">They are not rivals. Rigby2D makes characters. Movent makes them ready to fight in KivEnt.</p></div>
+<section class="part first"><div class="wrap">
+  <div class="table"><table><thead><tr><th>You want to ...</th><th>Movent</th><th>Rigby2D</th></tr></thead><tbody>
+  <tr><td>Draw a character and give it bones</td><td>No</td><td>Yes</td></tr>
+  <tr><td>Make a move for the fighter in your KivEnt game</td><td>Yes</td><td>Only if the fighter comes from Rigby2D</td></tr>
+  <tr><td>Change the moves of a Rigby2D character</td><td>No, it only shows them</td><td>Yes</td></tr>
+  <tr><td>Bend pictures with meshes</td><td>No</td><td>Yes</td></tr>
+  <tr><td>Say when a move hits in a KivEnt game</td><td>Yes</td><td>Not for KivEnt</td></tr>
+  <tr><td>Place the touch areas for a KivEnt game</td><td>Yes, for Rigby2D characters</td><td>Not for KivEnt</td></tr>
+  <tr><td>Write the files for KivEnt</td><td>Yes</td><td>No, Movent does it with its export</td></tr>
+  </tbody></table></div>
+  <div class="grid" style="margin-top: 34px">
+    <div class="card"><h3>Only Movent</h3><p>You are happy with a fighter made of black shapes, like the example. Make all her moves in Movent.</p><a class="go" href="{{ root }}tutorials/open-movent/">Start here</a></div>
+    <div class="card"><h3>Both together</h3><p>You have your own drawings. Make the character and its moves in Rigby2D, and send it through Movent.</p><a class="go" href="{{ root }}tutorials/from-rigby2d-to-your-game/">Start here</a></div>
+  </div>
+</div></section>
+{% endblock %}

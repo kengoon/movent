@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap docs">
+  <button class="tool" id="docs-menu" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h13"/></svg>All pages</button>
+  <nav id="side" aria-label="Pages of the docs">
+    {% for name, pages in menu %}
+    <h2>{{ name }}</h2>
+    {% for text, to in pages %}
+    <a href="{{ root }}{{ base }}{{ to }}"{% if to == here %} aria-current="page"{% endif %}>{{ text }}</a>
+    {% endfor %}
+    {% endfor %}
+  </nav>
+  <article class="text">
+    <p class="kicker">{{ group }}</p>
+    <h1>{{ title }}</h1>
+    <p class="lead">{{ description }}</p>
+    {{ text }}
+    <nav class="near" aria-label="Next page">
+      {% if near[0] %}<a href="{{ root }}{{ near[0][1] }}"><small>Before</small>{{ near[0][0] }}</a>{% endif %}
+      {% if near[1] %}<a class="next" href="{{ root }}{{ near[1][1] }}"><small>Next</small>{{ near[1][0] }}</a>{% endif %}
+    </nav>
+    <p class="edit"><a href="{{ repo }}/blob/main/{{ source }}">Make this page better on GitHub</a></p>
+  </article>
+  <nav id="toc" aria-label="On this page">
+    {% if toc %}<b>On this page</b>{% endif %}
+    {% for id, name in toc %}<a href="#{{ id }}">{{ name }}</a>
+    {% endfor %}
+  </nav>
+</div>
+{% endblock %}

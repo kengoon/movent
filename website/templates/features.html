@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% macro row(title, text, ticks, media, alt, link, more, turned=False) %}
+<div class="split{% if turned %} turned{% endif %}">
+  <div><h2>{{ title }}</h2><p>{{ text }}</p><ul class="ticks">{% for tick in ticks %}<li>{{ tick }}</li>{% endfor %}</ul><a class="button" href="{{ root }}{{ link }}">{{ more }}</a></div>
+  <div class="frame">{% if media.endswith('.mp4') %}<video src="{{ root }}media/{{ media }}" autoplay loop muted playsinline controls aria-label="{{ alt }}"></video>{% else %}<img src="{{ root }}media/{{ media }}" loading="lazy" alt="{{ alt }}">{% endif %}</div>
+</div>
+{% endmacro %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">What it can do</p><h1>Features</h1><p class="lead">Movent does one job: it gives your KivEnt characters good moves. Here is all of it.</p></div>
+<section class="part first"><div class="wrap">
+{{ row('Drag the dots', 'Blue dots are her front side, orange dots are her back side, and white dots are her body.', ['Drag a foot, and the knee bends by itself', 'Her feet stay on the ground while the body moves', 'Undo and redo as often as you like'], 'part_stage.webp', 'The fighter with blue, orange and white dots', 'docs/the-fighter/', 'All about the dots') }}
+{{ row('Time you can see', 'Every diamond in the timeline is a pose. Movent makes a smooth way from one to the next.', ['Drag a diamond to make a part faster or slower', 'Copy and paste poses', 'Watch it slowly, at half speed or normally'], 'part_timeline.webp', 'The timeline with diamonds and a red part', 'docs/timeline/', 'All about the timeline', True) }}
+{{ row('Say when it hits', 'Choose the hand, the foot or the sword. The red part of the timeline is the time when it hits.', ['Light, hard or very hard', 'It is saved in the file of the move', 'Your game reads it, and knows when to hurt'], 'move_hammer.webp', 'The fighter brings her fist down', 'docs/the-hit/', 'All about the hit') }}
+{{ row('Copy real people', 'Put a photo or a video behind the fighter, and drag the dots onto the person.', ['One line tells you what to do next', 'Go back and forward picture by picture', 'Both play at the same time, so you can compare'], 'video_copy.webp', 'A video is behind the fighter', 'docs/photo-or-video/', 'All about photos and videos', True) }}
+{{ row('Bring your character from Rigby2D', 'Movent opens the export, shows all moves, and adds what a game needs.', ['Touch areas: where the body can be hit', 'It sees a new export by itself', 'It never changes the files of Rigby2D'], 'rigby_areas.webp', 'A character from Rigby2D with touch areas', 'docs/rigby2d/', 'All about Rigby2D') }}
+{{ row('Send it into your game', 'Send one move, or the whole character with picture, atlas, bones and all moves.', ['Everything is checked before anything is written', 'Old files are kept in a backup folder', 'You get the lines for your game, ready to paste'], 'code_lines.webp', 'Movent shows the lines that load the character', 'docs/send-to-the-game/', 'All about sending', True) }}
+</div></section>
+<section class="part deep"><div class="wrap">
+  <h2>And the small things</h2><p class="lead">They make it nice to work with.</p>
+  <div class="grid">
+    <div class="card"><h3>Your work is safe</h3><p>Movent keeps what you do every second. If the computer stops, you get it back.</p></div>
+    <div class="card"><h3>Light and dark</h3><p>It looks like your computer, and changes together with it. Or you choose.</p></div>
+    <div class="card"><h3>A real Mac menu</h3><p>On a Mac, all important buttons are in the menu bar too, with their keys.</p></div>
+    <div class="card"><h3>It explains itself</h3><p>Every button has a tip. The line at the bottom says what just happened.</p></div>
+    <div class="card"><h3>Finds your files</h3><p>It looks in the usual places, and asks only for what it doesn't find.</p></div>
+    <div class="card"><h3>Widgets to take away</h3><p>All buttons, lists and the timeline are in one folder. They only need Kivy, so you can use them in your own tools.</p></div>
+  </div>
+</div></section>
+{% endblock %}

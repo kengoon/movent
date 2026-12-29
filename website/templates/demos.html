@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">Try it here</p><h1>Demos</h1><p class="lead">You don't have to install anything. Choose a move, or drag her arms and legs.</p></div>
+<section class="part first"><div class="wrap">
+  <div class="demo">
+    <div><div class="scene"><canvas id="demo-fighter" role="img" aria-label="The fighter plays the move that you choose"></canvas><span class="time" id="demo-time"></span></div>
+    <p id="demo-says" aria-live="polite"></p></div>
+    <aside>
+      <h3>Her moves</h3><div class="chips" id="demo-moves"></div>
+      <h3>Show</h3><div class="chips">
+        <button class="chip" data-show="bones" aria-pressed="false">Bones</button>
+        <button class="chip" data-show="areas" aria-pressed="false">Touch areas</button>
+        <button class="chip" data-show="trousers" aria-pressed="false">Trousers</button>
+        <button class="chip" data-show="hat" aria-pressed="false">Hat</button>
+      </div>
+      <h3>Speed</h3><div class="chips">
+        <button class="chip" data-speed="0.25" aria-pressed="false">Slow</button>
+        <button class="chip" data-speed="0.5" aria-pressed="false">Half</button>
+        <button class="chip" data-speed="1" aria-pressed="true">Normal</button>
+      </div>
+    </aside>
+  </div>
+  <p class="lead" style="margin-top: 26px">Turn on the touch areas, and choose the kick. Her foot gets red while it hits.</p>
+</div></section>
+<section class="part deep"><div class="wrap">
+  <h2>Drag her dots</h2>
+  <p class="lead">This is how it feels in Movent. Drag a hand or a foot, and the elbow or the knee bends by itself. Drag the white dot at her hips, and her feet stay on their place.</p>
+  <div class="scene"><canvas id="playground" role="img" aria-label="Drag the dots of the fighter"></canvas></div>
+  <div class="buttons" style="margin-top: 18px"><button class="button" id="play-undo">Undo</button><button class="button" id="play-reset">Stand up again</button><a class="button main" href="{{ root }}docs/installation/">Get Movent, and save your moves</a></div>
+</div></section>
+<section class="part"><div class="wrap">
+  <h2>The files behind it</h2>
+  <p class="lead">Both examples come with Movent, and you can use them in your own games.</p>
+  <div class="grid">
+    <a class="card" href="{{ repo }}/tree/main/examples/fighter_game"><h3>fighter_game</h3><p>A complete, small KivEnt game: the fighter, her eleven moves, and one Python file.</p><span class="go">See the files</span></a>
+    <a class="card" href="{{ repo }}/tree/main/examples/rigby2d_fighter"><h3>rigby2d_fighter</h3><p>The same fighter in the form of an export from Rigby2D. Use her to try the way from Rigby2D into a game.</p><span class="go">See the files</span></a>
+  </div>
+</div></section>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}static/player.js"></script>{% endblock %}

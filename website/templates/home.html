@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block main %}
+<section class="hero">
+  <div class="stars"></div>
+  <div class="wrap">
+    <div>
+      <p class="kicker">Free pose editor for KivEnt</p>
+      <h1>Make your fighters <em>move.</em></h1>
+      <p class="lead">Drag dots. Your fighter punches, kicks and jumps. Your KivEnt game plays it.</p>
+      <div class="buttons">
+        <a class="button main" href="{{ root }}docs/installation/">Get Movent</a>
+        <a class="button" href="{{ root }}tutorials/jump-kick/">Make a jump kick</a>
+      </div>
+      <p class="small">Free and open. For Mac, Windows and Linux, with Python 3.11 to 3.14.</p>
+    </div>
+    <div class="show">
+      <div class="sun"></div>
+      <img id="hero-fighter-still" src="{{ root }}static/icon.png" width="300" height="300" alt="A fighter with a ponytail in front of the sun">
+      <canvas id="hero-fighter" role="img" aria-label="A fighter with a ponytail shows her moves in front of the sun"></canvas>
+      <div class="chips" role="group" aria-label="Choose a move">
+        {% for name in ['kick', 'cross', 'hammer', 'slash', 'block', 'bow', 'walk'] %}
+        <button class="chip" data-move="{{ name }}" aria-pressed="false">{{ name }}</button>
+        {% endfor %}
+        <button class="chip" id="hero-bones" aria-pressed="true">bones</button>
+      </div>
+      <p>This is no video. Your browser plays the same files as a KivEnt game.</p>
+    </div>
+  </div>
+  <svg class="hills" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true"><path fill="#3a1b35" opacity=".75" d="M0 92c150-70 290-60 430-16s250 52 400 4 260-66 390-26 170 40 220 26v110H0Z"/><path fill="#1c1023" d="M0 142c190-44 370-32 560-10s330 14 500-10 280-16 380 4v64H0Z"/></svg>
+</section>
+<section class="facts" aria-label="In short">
+  <div><b>Drag dots</b><span>Knees and elbows bend by themselves.</span></div>
+  <div><b>Few poses</b><span>Movent makes everything in between.</span></div>
+  <div><b>Your files</b><span>Every move is one small JSON file.</span></div>
+  <div><b>Free</b><span>Open code, under the MIT license.</span></div>
+</section>
+
+<section class="part"><div class="wrap">
+  <div class="split">
+    <div>
+      <p class="kicker">From nothing to a jump kick</p>
+      <h2>A move is only a few poses</h2>
+      <p>Say how she stands at the start, in the middle and at the end. That is all.</p>
+      <ul class="ticks">
+        <li>Click on a time</li>
+        <li>Drag the hips up, and the foot forward</li>
+        <li>Say when the foot hits</li>
+        <li>Press the space bar, and watch</li>
+      </ul>
+      <a class="button" href="{{ root }}tutorials/jump-kick/">Do it with me, step by step</a>
+    </div>
+    <div class="frame"><video src="{{ root }}media/jump_kick.mp4" autoplay loop muted playsinline controls aria-label="In Movent, somebody drags the hips and the foot of the fighter. Then she plays a jump kick."></video></div>
+  </div>
+</div></section>
+
+<section class="part deep"><div class="wrap">
+  <h2>Three tools, one way</h2>
+  <p class="lead">Use the example fighter, or bring your own character from Rigby2D. Movent sits in the middle, and gets the moves ready for your game.</p>
+  <div class="flow">
+    <a class="card" href="{{ root }}docs/rigby2d/"><span class="sign">1</span><h3>Rigby2D</h3><p>Draw your character, give it bones, and animate it. You only need this for your own character.</p></a>
+    <span class="arrow" aria-hidden="true">→</span>
+    <a class="card now" href="{{ root }}features/"><span class="sign">2</span><h3>Movent</h3><p>Make moves, say when they hit and where the body can be touched. Then save them, or send them to the game.</p></a>
+    <span class="arrow" aria-hidden="true">→</span>
+    <a class="card" href="{{ root }}docs/in-your-game/"><span class="sign">3</span><h3>KivEnt</h3><p>Your game loads the fighter with three kinds of lines, and plays the moves smoothly.</p></a>
+  </div>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <h2>What do you want to do?</h2>
+  <p class="lead">Every card opens a tutorial that says where to click.</p>
+  <div class="grid">
+    {% for page in tutorials %}
+    <a class="card" href="{{ root }}tutorials/{{ page.name }}/"><span class="sign">{{ loop.index }}</span><h3>{{ page.title }}</h3><p>{{ page.description }}</p></a>
+    {% endfor %}
+  </div>
+</div></section>
+
+<section class="part deep"><div class="wrap">
+  <div class="split turned">
+    <div>
+      <p class="kicker">Copy from life</p>
+      <h2>Put a video behind her</h2>
+      <p>Film a friend from the side. Drop the video into Movent, and drag the dots onto the person. A line at the top says what to do next.</p>
+      <a class="button" href="{{ root }}tutorials/copy-a-video/">Copy a move from a video</a>
+    </div>
+    <div class="frame"><video src="{{ root }}media/video_copied.mp4" autoplay loop muted playsinline controls aria-label="The fighter and the person in the video behind her do the same kick"></video></div>
+  </div>
+  <div class="split">
+    <div>
+      <p class="kicker">In your game</p>
+      <h2>Save, start, fight</h2>
+      <p>The example game is a small file that you can read in a few minutes. Every move you save gets its own key.</p>
+      <a class="button" href="{{ root }}tutorials/play-it-in-kivent/">Write the game yourself</a>
+    </div>
+    <div class="frame"><video src="{{ root }}media/game.mp4" autoplay loop muted playsinline controls aria-label="The fighter does several moves in the example game"></video></div>
+  </div>
+</div></section>
+
+<section class="part end"><div class="wrap">
+  <h2>Now it is your turn</h2>
+  <p class="lead">Movent comes with a fighter who already knows eleven moves.</p>
+  <div class="buttons"><a class="button main" href="{{ root }}docs/installation/">Get Movent</a><a class="button" href="{{ root }}demos/">Play with her first</a></div>
+</div></section>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}static/player.js"></script>{% endblock %}

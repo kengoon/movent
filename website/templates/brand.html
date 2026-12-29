@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">The look</p><h1>Name, icon and colors</h1><p class="lead">Movent is <b>Move + KivEnt</b>. Write it with one big letter: Movent.</p></div>
+<section class="part first"><div class="wrap">
+  <div class="split"><div><h2>The icon</h2><p>A fighter in front of the evening sun, about to bring her fist down. One arm shows its bones.</p><a class="button" href="{{ root }}static/icon.png" download="movent.png">Save the icon</a></div><div style="text-align: center"><img src="{{ root }}static/icon.png" width="340" height="340" alt="The icon of Movent"></div></div>
+</div></section>
+<section class="part deep"><div class="wrap"><h2>The colors</h2><p class="lead">The sky just after sunset, a shadow, and a red band in her hair.</p>
+  <div class="colors">
+  {% for name, color in [('Night', '#17111f'), ('Dusk', '#7a3346'), ('Glow', '#ff8a4c'), ('Sun', '#ffc27a'), ('Band', '#d8283f'), ('Shadow', '#0b0b10')] %}
+  <div><i style="background: {{ color }}"></i><p>{{ name }}<br><code>{{ color }}</code></p></div>
+  {% endfor %}
+  </div>
+</div></section>
+{% endblock %}

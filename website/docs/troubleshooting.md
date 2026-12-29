@@ -1,0 +1,84 @@
+title: Troubleshooting
+description: Something does not work? Look here.
+---
+## It doesn't start
+
+### No module named 'kivent_core'
+
+KivEnt isn't installed, or the environment is off. Turn it on, and install it:
+
+```bash
+source .venv/bin/activate
+python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
+```
+
+On Windows, the first line is `.venv\Scripts\activate`.
+
+### No matching distribution found for kivent-core
+
+There is no KivEnt for your Python. Write `python --version`. You need 3.11, 3.12, 3.13 or 3.14.
+
+### cannot import name 'skeleton' from 'kivent_skeleton'
+
+The bones aren't built yet, or they were built for another Python. Build them in the folder of Movent:
+
+```bash
+python setup.py build_ext --inplace
+```
+
+### error: command 'gcc' failed, or Microsoft Visual C++ 14.0 is required
+
+The [C compiler](../installation/#the-c-compiler) is missing.
+
+### Movent.app does nothing on my Mac
+
+Have you moved the folder? Make the app again with `python app/make.py`. If that doesn't help, start `python editor.py` in the
+terminal. There you see what is wrong.
+
+## In Movent
+
+### I can't drag the dots
+
+- Is it a character from Rigby2D? Then change its poses in Rigby2D.
+- Is **Move the picture** on? Turn it off, and the dots work again.
+
+### She doesn't jump
+
+Turn off **Feet stay on their place**, and then drag the hips up.
+
+### My change is gone when I play it
+
+You changed one pose, and another one comes right after it. Look at the diamonds in the timeline. **Fewer poses** makes it easier.
+
+### The video doesn't open
+
+Movent needs [ffmpeg](../installation/#for-videos-ffmpeg) for videos. Start Movent again after you have installed it.
+
+### Some buttons are grey
+
+You can't use them now. For example, **Paste** needs a pose that you have copied before.
+
+## In the game
+
+### I don't see my new move
+
+- Did you click **Save**?
+- Start the game again. It loads the moves only at the start.
+- Does your game have a key for it? The example game gives every move a key by itself.
+
+### There is no bone 'tail'
+
+The move is for a character with a bone that this one doesn't have.
+
+### The kick goes through the other one
+
+- Did you say [when it hits](../the-hit/)? Movent only writes it down. [Your game has to use it](../hits-in-your-game/).
+- Is the red part long enough?
+
+## Nothing helps?
+
+[Write an issue](https://github.com/kengoon/movent/issues). Please tell me:
+
+1. Your computer, and the version of Python
+2. What you did
+3. The text in the terminal

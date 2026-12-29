@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="wrap page-head"><p class="kicker">Engines and rig editors</p><h1>Works with</h1><p class="lead">Movent knows one game engine and one rig editor for now. Both work well, and that comes first.</p></div>
+<section class="part first"><div class="wrap">
+  <h2>Game engine</h2><p class="lead">This plays the moves.</p>
+  <div class="grid">
+    <div class="card"><span class="sign">K</span><h3>KivEnt</h3><p>The game engine for Kivy, in Python with fast Cython parts. Movent brings a bone system for it: it blends moves, moves loose hair and belts, and finds out what touches what.</p>
+    <a class="go" href="{{ root }}docs/in-your-game/">Use it in your game</a><a class="go" href="https://github.com/kivy/kivent">KivEnt on GitHub</a></div>
+    <div class="card"><h3>Is it already in KivEnt?</h3><p>Not yet. There is a <a href="https://github.com/kivy/kivent/pull/343">pull request</a> to add the bone system to KivEnt. Until then, you copy the folder <code>kivent_skeleton</code> from Movent into your game.</p></div>
+  </div>
+</div></section>
+<section class="part deep"><div class="wrap">
+  <h2>Rig editors</h2><p class="lead">In a rig editor, you put pictures on bones. This is where your own characters come from.</p>
+  <div class="grid">
+    <div class="card"><span class="sign">R</span><h3>Rigby2D</h3><p>Movent opens its export (<b>File &gt; Export &gt; JSON + atlas</b>): bones, pictures, clothes, IK and moves. You add the hits and the touch areas.</p>
+    <a class="go" href="{{ root }}tutorials/from-rigby2d-to-your-game/">From Rigby2D to your game</a><a class="go" href="{{ root }}docs/what-works/">What works, and what doesn't</a></div>
+    <div class="card"><h3>Other rig editors</h3><p>Movent can't open them yet. Do you use another one? <a href="{{ repo }}/issues">Tell me which one</a>, and add a small export.</p></div>
+  </div>
+</div></section>
+<section class="part"><div class="wrap">
+  <h2>Computers</h2><p class="lead">Movent needs Python 3.11 to 3.14 and Kivy 2.3.</p>
+  <div class="table"><table><thead><tr><th>Computer</th><th>How far it is</th></tr></thead><tbody>
+  <tr><td>Mac</td><td>Movent is made on a Mac, and tested there the most. It also has a menu bar, and can become a real app.</td></tr>
+  <tr><td>Windows, Linux</td><td>GitHub installs Movent there and runs its tests after every change of the code. Nobody has used it there for real work yet, so please <a href="{{ repo }}/issues">tell me how it goes</a>.</td></tr>
+  <tr><td>Phones</td><td>Movent itself is for computers. Your game can still run on a phone.</td></tr>
+  </tbody></table></div>
+</div></section>
+{% endblock %}

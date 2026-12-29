@@ -1,0 +1,30 @@
+title: Privacy
+description: What Movent and this website know about you: nothing.
+---
+## Movent
+
+- It sends nothing. There is no account, and nothing counts what you do.
+- It never goes on the internet by itself.
+- Your photos and videos stay on your computer, in the folder `behind`.
+
+These files are on your computer, in the folder of Movent:
+
+| File or folder | What is in it |
+|---|---|
+| `settings.json` | Your game, and light or dark |
+| `recent.json` | The characters you opened |
+| `places.json` | Where the files of your characters are |
+| `drafts/` | Work that isn't saved yet |
+| `behind/` | The pictures of your photos and videos |
+
+You can delete them. Then Movent forgets these things.
+
+## This website
+
+- It has no cookies, no ads and no counters.
+- It loads nothing from other websites.
+- Your browser remembers if you like it light or dark.
+- The search works in your browser. What you write there isn't sent anywhere.
+
+The website is on GitHub Pages. GitHub can see your IP address, as with every website, and says more in
+[its own text](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
