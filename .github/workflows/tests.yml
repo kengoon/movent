@@ -58,8 +58,9 @@ jobs:
         timeout-minutes: 6
         env:
           # The Windows computers here have no graphics card, so OpenGL is
-          # missing there. ANGLE draws with DirectX instead.
-          KIVY_GL_BACKEND: ${{ runner.os == 'Windows' && 'angle_sdl2' || '' }}
+          # missing there. ANGLE draws with DirectX instead. On the Macs, Kivy
+          # crashes with the first picture. "mock" only pretends to draw.
+          KIVY_GL_BACKEND: ${{ runner.os == 'Windows' && 'angle_sdl2' || runner.os == 'macOS' && 'mock' || '' }}
         run: |
           if [ -z "$KIVY_GL_BACKEND" ]; then unset KIVY_GL_BACKEND; fi
           set -o pipefail
