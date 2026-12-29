@@ -1,0 +1,506 @@
+"""The part of Movent that needs no window: the body, and a move."""
+import copy
+import json
+import math
+import pathlib
+import re
+
+from kivent_skeleton.skeleton import Move, Skeleton
+
+SIDES = 'front', 'back'
+# If a limb is straight, it bends to this side
+NATURAL = {'lower_arm': 1, 'shin': -1}
+
+
+def shortest(angle):
+    """The same angle, between -180 and 180"""
+    return (angle + 180) % 360 - 180
+
+
+def turn_to(x, y):
+    return math.degrees(math.atan2(y, x))
+
+
+def keep(file):
+    """Copies a file into the folder backup next to it"""
+    old, folder = file.read_bytes(), file.parent / 'backup'
+    folder.mkdir(exist_ok=True)
+    number = 1
+    while True:
+        copied = folder / (file.name if number == 1
+                           else f'{file.stem}_{number}{file.suffix}')
+        if not copied.exists():
+            copied.write_bytes(old)
+            return
+        if copied.read_bytes() == old:
+            return
+        number += 1
+
+
+class Body:
+    """The skeleton. A pose is a dict with x, y, travel and angles."""
+
+    def __init__(self, data):
+        """data is a dict, or the file with the bones"""
+        if not isinstance(data, dict):
+            data = json.loads(pathlib.Path(data).read_text('utf-8'))
+        self.data = data
+        self.skeleton = Skeleton('editor', self.data)
+        self.bones = {bone['name']: bone for bone in self.data['bones']}
+        self.parts = self.data['parts']
+
+    def full(self, pose):
+        """A pose in which every bone has an angle"""
+        angles = pose.get('angles', {})
+        return {'x': pose.get('x', 0), 'y': pose.get('y', 0),
+                'travel': pose.get('travel', 0),
+                'angles': {name: angles.get(name, 0) for name in self.bones}}
+
+    def places(self, pose, springs=None, dt=0):
+        """Where every bone is: x, y, and its angle, seen from the ground"""
+        spots = {}
+        for name, bone in self.bones.items():
+            x, y = bone['x'], bone['y']
+            angle = bone['angle'] + pose['angles'][name]
+            if bone['parent'] is None:
+                x, y = x + pose['x'], y + pose['y']
+            else:
+                x, y = self.point(spots[bone['parent']], x, y)
+                angle += spots[bone['parent']][2]
+            if springs is not None and 'follow' in bone:
+                angle = springs.move(name, bone, angle, dt)
+            spots[name] = x, y, angle
+        return spots
+
+    @staticmethod
+    def point(spot, x, y=0):
+        """A point on a bone, seen from the ground"""
+        left, bottom, angle = spot
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        return left + c * x - s * y, bottom + s * x + c * y
+
+    @staticmethod
+    def local(spot, x, y):
+        """The other way round: a point on the ground, seen from the bone"""
+        left, bottom, angle = spot
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        x, y = x - left, y - bottom
+        return c * x + s * y, c * y - s * x
+
+    def turn(self, pose, name, angle):
+        """Turns a bone, so that it has this angle seen from the ground"""
+        bone = self.bones[name]
+        above = self.places(pose)[bone['parent']][2] if bone['parent'] else 0
+        pose['angles'][name] = shortest(angle - above - bone['angle'])
+
+    def aim(self, pose, name, x, y):
+        """Turns a bone, so that it points there"""
+        left, bottom, _ = self.places(pose)[name]
+        self.turn(pose, name, turn_to(x - left, y - bottom))
+
+    def reach(self, pose, limb, side, x, y):
+        """Bends an arm or a leg, so that the hand or the foot is there. If it
+        is too far away, the limb is stretched out."""
+        upper, lower, end = (f'{name}_{side}' for name in {
+            'arm': ('upper_arm', 'lower_arm', 'hand'),
+            'leg': ('thigh', 'shin', 'foot')}[limb])
+        spots = self.places(pose)
+        left, bottom, _ = spots[upper]
+        a, b = self.bones[lower]['x'], self.bones[end]['x']
+        far = math.hypot(x - left, y - bottom)
+        far = min(max(far, abs(a - b) + 1), a + b - .5)
+        bend = shortest(pose['angles'][lower])
+        if abs(bend) < 3:
+            bend = NATURAL[lower.removesuffix(f'_{side}')]
+        bend = math.copysign(1, bend)
+        corner = math.degrees(math.acos(
+            (a * a + far * far - b * b) / (2 * a * far)))
+        knee = math.degrees(math.acos((a * a + b * b - far * far)
+                                      / (2 * a * b)))
+        angle = turn_to(x - left, y - bottom) - bend * corner
+        self.turn(pose, upper, angle)
+        self.turn(pose, lower, angle + bend * (180 - knee))
+        # The hand or the foot itself doesn't turn
+        self.turn(pose, end, spots[end][2])
+
+    def with_feet(self, pose, change):
+        """Does something, and puts the feet back to where they were"""
+        before = self.places(pose)
+        change()
+        for side in SIDES:
+            x, y, angle = before[f'foot_{side}']
+            self.reach(pose, 'leg', side, x, y)
+            self.turn(pose, f'foot_{side}', angle)
+
+    def twist(self, pose, what, value=None):
+        """How far the shoulders or the hips are turned. With a value, it turns
+        them."""
+        name = {'shoulders': 'shoulder', 'hips': 'pelvis'}[what]
+        sign = {'shoulders': 1, 'hips': -1}[what]
+        angles = pose['angles']
+        if value is not None:
+            angles[f'{name}_back'] = sign * value
+            angles[f'{name}_front'] = -sign * value
+        return sign * (angles[f'{name}_back'] - angles[f'{name}_front']) / 2
+
+
+class Springs:
+    """The loose bones, exactly as in the game"""
+
+    def __init__(self):
+        self.angles, self.speeds = {}, {}
+
+    def move(self, name, bone, angle, dt):
+        if name in self.angles and dt > 0:
+            pull = (2 * math.pi * bone['follow']) ** 2
+            brake = 4 * math.pi * bone['follow'] * bone.get('calm', .6)
+            behind = shortest(angle - self.angles[name])
+            speed = self.speeds[name]
+            speed += dt * (pull * behind - brake * speed)
+            self.speeds[name] = speed
+            angle -= min(max(behind - dt * speed, -45), 45)
+        else:
+            self.speeds[name] = 0
+        self.angles[name] = angle
+        return angle
+
+
+class Document:
+    """A move that is edited, with undo"""
+    NAME = re.compile(r'[a-z][a-z0-9_]*')
+    can_edit = True
+
+    def __init__(self, body, folder):
+        self.body, self.folder = body, pathlib.Path(folder)
+        self.name = None
+        self.data = None
+        self.undos, self.redos = [], []
+        self.saved = None
+
+    # Files
+
+    def names(self):
+        return sorted(file.stem for file in self.folder.glob('*.json'))
+
+    def open(self, name):
+        self._start(name, self._read_move(name))
+        self.saved = self._copy()
+
+    def _read_move(self, name):
+        """Reads the file of a move. If it is broken, it says so, and the move
+        that is open stays open."""
+        try:
+            data = json.loads(
+                (self.folder / f'{name}.json').read_text('utf-8'))
+            for pose in data['poses']:
+                self.body.full(pose)
+            Move(name, self.body.skeleton.bones, data)
+        except KeyError as error:
+            raise ValueError(f'{name}.json is broken: {error} is missing'
+                             ) from None
+        except (ValueError, TypeError, AttributeError, IndexError) as error:
+            raise ValueError(f'{name}.json is broken: {error}') from None
+        return data
+
+    def new(self, name):
+        """A new move starts and ends as he stands"""
+        self.check_name(name)
+        first = self._read_move('stand')['poses'][0] if (
+            self.folder / 'stand.json').exists() else self.body.full({})
+        self._start(name, {'loop': False, 'poses': [
+            first | {'time': 0}, copy.deepcopy(first) | {'time': .6}]})
+
+    def _start(self, name, data):
+        self.name = name
+        travel = data.pop('travel', 0)
+        data['poses'] = [
+            {'time': pose['time']}
+            | self.body.full({'travel': travel} | pose)
+            for pose in data['poses']]
+        self.data = data
+        self.undos, self.redos, self.saved = [], [], None
+
+    def check_name(self, name):
+        if not self.NAME.fullmatch(name):
+            raise ValueError('Use small letters, numbers and _ in the name, '
+                             'for example jump_kick')
+        if (self.folder / f'{name}.json').exists():
+            raise ValueError(f'There already is a move {name}')
+
+    def rename(self, name):
+        """The file gets another name. What isn't saved yet stays like that."""
+        self.check_name(name)
+        file = self.folder / f'{self.name}.json'
+        if file.exists():
+            file.rename(self.folder / f'{name}.json')
+        self.name = name
+
+    def delete(self):
+        """Takes the move away. A copy goes to moves/backup. Then another move
+        has to be opened."""
+        others = [name for name in self.names() if name != self.name]
+        if not others:
+            raise ValueError('This is the only move. A character needs one.')
+        file = self.folder / f'{self.name}.json'
+        if file.exists():
+            keep(file)
+            file.unlink()
+
+    # Work that isn't saved yet, see drafts.py
+
+    @property
+    def draft_name(self):
+        return self.name
+
+    def restore(self, name, text):
+        """Brings back work that wasn't saved"""
+        data = json.loads(text)
+        Move(name, self.body.skeleton.bones, data)      # Does it fit?
+        for pose in data['poses']:
+            pose['angles'].keys(), pose['travel']
+        if name in self.names():
+            self.open(name)
+            self.remember()     # Undo goes back to what is saved
+        else:
+            self.name, self.saved = name, None
+            self.undos, self.redos = [], []
+        self.data = data
+
+    def save(self):
+        """Saves it. The first time, the original goes to moves/backup."""
+        data = copy.deepcopy(self.data)
+        self.move()     # It complains if something is wrong
+        speeds = {round(pose['travel'], 1) for pose in data['poses']}
+        for pose in data['poses']:
+            for key in ('x', 'y'):
+                pose[key] = round(pose[key], 2)
+            pose['time'] = round(pose['time'], 4)
+            pose['travel'] = round(pose['travel'], 1)
+            pose['angles'] = {name: round(angle, 2)
+                              for name, angle in pose['angles'].items()}
+            if len(speeds) == 1:
+                del pose['travel']
+        if len(speeds) == 1 and speeds != {0}:
+            data['travel'] = speeds.pop()
+        # A script that makes moves can leave it alone then
+        data['edited'] = True
+        file = self.folder / f'{self.name}.json'
+        if file.exists():
+            old = self.folder / 'backup' / file.name
+            if not old.exists():
+                old.parent.mkdir(exist_ok=True)
+                old.write_bytes(file.read_bytes())
+        # If something goes wrong in between, the old file is still there
+        new = file.with_suffix('.new')
+        new.write_text(json.dumps(data, indent=1), 'utf-8')
+        new.replace(file)
+        self.saved = self._copy()
+
+    @property
+    def changed(self):
+        return self.data is not None and self.saved != self._copy()
+
+    # Undo
+
+    def _copy(self):
+        return json.dumps(self.data)
+
+    def _load(self, text):
+        self.data = json.loads(text)
+
+    def remember(self):
+        """Call this before every change"""
+        now = self._copy()
+        if not self.undos or self.undos[-1] != now:
+            self.undos.append(now)
+            del self.undos[:-200]
+        self.redos.clear()
+
+    def undo(self):
+        self._step(self.undos, self.redos)
+
+    def redo(self):
+        self._step(self.redos, self.undos)
+
+    def _step(self, source, target):
+        now = self._copy()
+        while source:
+            other = source.pop()
+            if other != now:
+                target.append(now)
+                self._load(other)
+                return
+
+    # Poses
+
+    @property
+    def poses(self):
+        return self.data['poses']
+
+    @property
+    def loop(self):
+        return self.data.get('loop', False)
+
+    @property
+    def length(self):
+        return self.data['length'] if self.loop else self.poses[-1]['time']
+
+    def move(self):
+        """The same calculation as in the game"""
+        return Move(self.name, self.body.skeleton.bones, self.data)
+
+    def pose_at(self, time, move=None):
+        values = (move or self.move()).pose_at(time)
+        x, y, travel, *angles = values
+        return {'x': x, 'y': y, 'travel': travel, 'angles': {
+            name: shortest(angle)
+            for name, angle in zip(self.body.bones, angles)}}
+
+    def pose_near(self, time, near=.004):
+        """Index of the pose at this time, or None"""
+        for i, pose in enumerate(self.poses):
+            if abs(pose['time'] - time) <= near:
+                return i
+        return None
+
+    def add_pose(self, time):
+        """A new pose that looks like the move at this time"""
+        i = self.pose_near(time)
+        if i is not None:
+            return i
+        if not 0 < time:
+            raise ValueError('A move starts at 0')
+        pose = {'time': round(time, 4)} | self.pose_at(time)
+        if self.loop and time >= self.length:
+            raise ValueError('This is after the end')
+        self.poses.append(pose)
+        self.poses.sort(key=lambda pose: pose['time'])
+        return self.poses.index(pose)
+
+    def delete_pose(self, i):
+        if i == 0:
+            raise ValueError('The first pose has to stay')
+        if len(self.poses) <= (1 if self.loop else 2):
+            raise ValueError('A move needs a first and a last pose')
+        del self.poses[i]
+        self._keep_hit()
+
+    def set_time(self, i, time):
+        """Moves a pose in time, but not past the ones next to it"""
+        if i == 0:
+            return
+        least = self.poses[i - 1]['time'] + .01
+        if i + 1 < len(self.poses):
+            most = self.poses[i + 1]['time'] - .01
+        else:
+            most = self.length - .01 if self.loop else 20
+        self.poses[i]['time'] = round(max(least, min(most, time)), 4)
+        self._keep_hit()
+
+    def set_end(self, time):
+        """When a loop starts again"""
+        self.data['length'] = round(
+            min(max(time, self.poses[-1]['time'] + .01), 20), 4)
+        self._keep_hit()
+
+    def set_loop(self, loop):
+        if loop == self.loop:
+            return
+        if loop:
+            # The last pose is the first one again, so it isn't needed
+            self.data['length'] = self.length
+            if len(self.poses) > 1:
+                del self.poses[-1]
+        else:
+            last = copy.deepcopy(self.poses[0]) | {'time': self.length}
+            self.poses.append(last)
+            self.data.pop('length')
+            self.data.pop('start', None)
+        self.data['loop'] = loop
+
+    def stretch(self, length):
+        """Makes the whole move slower or faster. The way stays the same."""
+        if not .05 <= length <= 20:
+            raise ValueError('Use a time from 0.05 to 20 seconds')
+        slower = length / self.length
+        if 'behind' in self.data:
+            # The video still fits to the poses
+            self.data['behind']['speed'] /= slower
+        for pose in self.poses:
+            pose['time'] = round(pose['time'] * slower, 4)
+            pose['travel'] /= slower
+        for place, keys in ((self.data, ('length', 'start')),
+                            (self.data.get('hit', {}), ('from', 'to'))):
+            for key in keys:
+                if key in place:
+                    place[key] = round(place[key] * slower, 4)
+
+    def _error(self, i, now):
+        """How much a pose is different, 1 is just too much"""
+        pose = self.poses[i]
+        return max(abs(pose['x'] - now['x']) / 2.5,
+                   abs(pose['y'] - now['y']) / 2.5,
+                   abs(pose['travel'] - now['travel']) / 40,
+                   max(abs(shortest(angle - now['angles'][name])) / 5
+                       for name, angle in pose['angles'].items()))
+
+    def fewer(self):
+        """Keeps only the poses that matter, so that it looks almost the same.
+        """
+        every = self.poses
+        last = len(every) - 1
+        keep = {0} if self.loop else {0, last}
+        while True:
+            data = self.data | {'poses': [every[i] for i in sorted(keep)]}
+            move = Move(self.name, self.body.skeleton.bones, data)
+            errors = [(self._error(i, self.pose_at(every[i]['time'], move)), i)
+                      for i in range(last + 1) if i not in keep]
+            if not errors or max(errors)[0] <= 1:
+                break
+            keep.add(max(errors)[1])
+        self.data['poses'] = data['poses']
+
+    # When it hits
+
+    @property
+    def hit(self):
+        return self.data.get('hit')
+
+    def _put_hit(self, hit):
+        if hit is None:
+            self.data.pop('hit', None)
+        else:
+            self.data['hit'] = hit
+
+    def set_hit(self, limb, power, time=0):
+        """limb is None, or for example 'foot_back'"""
+        if limb is None:
+            self._put_hit(None)
+            return
+        hit = self.hit or {'from': time - .05, 'to': time + .05}
+        self._put_hit(hit | {'with': limb, 'power': power})
+        self._keep_hit()
+
+    def move_hit(self, end, time):
+        """end is 'from' or 'to'"""
+        hit = self.hit
+        if end == 'from':
+            hit['from'] = min(time, hit['to'] - .02)
+        else:
+            hit['to'] = max(time, hit['from'] + .02)
+        self._keep_hit()
+
+    def _keep_hit(self):
+        """The hit has to be inside of the move"""
+        hit = self.hit
+        if hit:
+            hit['to'] = round(min(max(hit['to'], .02), self.length), 4)
+            hit['from'] = round(
+                max(min(hit['from'], hit['to'] - .02), 0), 4)
+
+    # Touch areas
+
+    @property
+    def areas(self):
+        """They belong to the game, so they are only shown here"""
+        return self.body.data.get('areas', [])

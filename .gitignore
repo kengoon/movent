@@ -1,0 +1,21 @@
+.DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+# Made by app/make.py
+Movent.app/
+# Made by the compiler
+kivent_skeleton/*.c
+kivent_skeleton/*.so
+# Pictures of your videos: big, and made again from the video
+behind/
+# Work that isn't saved yet
+drafts/
+# The characters you opened last, and where their files are
+recent.json
+places.json
+settings.json
+
+# Made by website/build.py
+website/_site/

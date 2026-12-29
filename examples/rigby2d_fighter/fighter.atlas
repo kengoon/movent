@@ -1,0 +1,35 @@
+fighter.png
+size: 1024, 512
+filter: Linear, Linear
+hat
+bounds: 4, 4, 81, 222
+trousers_shin
+bounds: 89, 4, 300, 150
+trousers_thigh
+bounds: 393, 4, 384, 132
+head
+bounds: 781, 4, 171, 129
+chest
+bounds: 4, 230, 243, 123
+hip
+bounds: 251, 230, 198, 120
+thigh
+bounds: 453, 230, 339, 111
+shin
+bounds: 4, 357, 294, 75
+upper_arm
+bounds: 302, 357, 213, 66
+foot
+bounds: 519, 357, 150, 60
+lower_arm
+bounds: 673, 357, 180, 54
+hand
+bounds: 857, 357, 81, 54
+hair
+bounds: 4, 436, 132, 54
+hair_end
+bounds: 140, 436, 138, 54
+sword
+bounds: 282, 436, 375, 54
+belt
+bounds: 661, 436, 117, 30

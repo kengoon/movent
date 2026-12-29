@@ -1,0 +1,1901 @@
+"""Movent, the pose editor for KivEnt. Make moves with the mouse, or watch those
+of Rigby2D and say when they hit.
+
+    python editor.py [folder of a character] [name of a move]
+"""
+import math
+import os
+import pathlib
+import sys
+import threading
+import time
+import traceback
+
+from kivy.config import Config
+
+# First a small window without a title bar. See Splash.
+Config.set('graphics', 'borderless', 1)
+Config.set('graphics', 'width', 560)
+Config.set('graphics', 'height', 320)
+# open_window sets the real ones. Kivy warns if one of them is still 0.
+Config.set('graphics', 'minimum_width', 1)
+Config.set('graphics', 'minimum_height', 1)
+ICON = str(pathlib.Path(__file__).resolve().parent / 'icon/movent.png')
+Config.set('kivy', 'window_icon', ICON)
+# Smooth lines
+Config.set('graphics', 'multisamples', 4)
+Config.set('input', 'mouse', 'mouse,disable_multitouch')
+# Escape is only for the small windows
+Config.set('kivy', 'exit_on_escape', 0)
+
+from kivy.app import App
+from kivy.base import ExceptionHandler, ExceptionManager
+from kivy.clock import Clock
+from kivy.core.clipboard import Clipboard
+from kivy.core.window import Window
+from kivy.lang import Builder
+from kivy.logger import Logger
+from kivy.properties import (
+    BooleanProperty, ListProperty, NumericProperty, StringProperty)
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.modalview import ModalView
+from kivy.utils import escape_markup
+
+import behind
+import character
+import drafts
+import editing
+import send
+import settings
+from asking import Finder
+from extras import label
+from splash import KickSplash
+from stage import Stage     # Used in the kv
+from widgets import (
+    HELP, LINE, Card, ColorsButton, Dialog, FileDialog, Item, mac, menu_bar,
+    open_window, theme)
+
+SIZE, LEAST = (1280, 800), (1100, 640)      # Of the window
+
+LIMBS = {'Nothing': None, 'Front hand': 'hand_front', 'Back hand': 'hand_back',
+         'Front foot': 'foot_front', 'Back foot': 'foot_back',
+         'Sword': 'sword'}
+POWERS = {'Light': .35, 'Hard': .75, 'Very hard': 1}
+# What to do with a photo or a video. The first step is only for a video.
+STEPS = [
+    'Find the moment: drag "Video starts at" to where the move begins. '
+    'The arrows go one picture back or forward.',
+    'Drag the picture, and scroll to make it bigger, until the person is as '
+    'big as the fighter. Does the person look to the left? Click the mirror '
+    'on the right.',
+    'Drag the dots onto the person: first the hips, then the feet, the hands '
+    'and the head.',
+    'Click "A bit later" and drag the dots onto the person again. Do this '
+    'until the move is over.',
+    'Press the space bar to watch it. Go to the moment when it hits, and '
+    'choose the hand or foot next to "Hits with". Then click "Save".']
+FIND, FIT, COPY, GO_ON, WATCH = range(5)
+# The kinds of characters, as they are explained at the start
+KINDS = {
+    'game': ('Your game', 'game', 'ACCENT',
+             'Make and change moves here. "Save" puts them straight into the '
+             'game.'),
+    'rigby': ('From Rigby2D', 'bone', 'WARNING',
+              'Watch the moves you made in Rigby2D, say when they hit, and '
+              'send them to the game.')}
+SPEEDS = {'Normal': 1, 'Half': .5, 'Slow': .2}
+HELP_GAME = """\
+[b]Make a move[/b]
+1. Click [b]+[/b] next to Moves, and write a name.
+2. Click on a time in the timeline.
+3. Drag the dots of the fighter. That makes a pose.
+4. Press the space bar to watch it.
+5. Does it hit? Choose with what under [b]The hit[/b].
+6. Click [b]Save[/b], and start the game again.
+
+Blue dots are his front side, orange dots his back side.
+
+[b]Keys[/b]
+Space: play and stop
+Left, right: pose before, next pose
+Comma, period: one picture back or forward
+Delete: delete the pose
+Cmd or Ctrl with Z: undo, S: save, C and V: copy and paste a pose"""
+HELP_RIGBY = """\
+[b]Send a move to your game[/b]
+1. Choose the move on the left. You change its poses in Rigby2D.
+2. Click in the timeline on the moment when it hits.
+3. Choose the hand or the foot under [b]The hit[/b].
+4. Click [b]Save[/b].
+5. Click [b]Send to the game...[/b], and start the game again.
+
+If you export again in Rigby2D, you see it here by itself.
+
+[b]Keys[/b]
+Space: play and stop
+Left, right: a bit back or forward
+Cmd or Ctrl with Z: undo, S: save"""
+
+Builder.load_string('''
+#:import theme widgets.base.theme
+
+<Start>:
+    canvas.before:
+        Color:
+            rgb: theme.BACK[:3]
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    ScrollView:
+        BoxLayout:
+            id: column
+            orientation: 'vertical'
+            size_hint_y: None
+            height: self.minimum_height
+            padding: max(dp(20), (self.width - dp(720)) / 2), max(dp(30), root.height * .14), max(dp(20), (self.width - dp(720)) / 2), dp(30)
+            spacing: dp(12)
+            Words:
+                text: 'Movent'
+                font_size: '26sp'
+                bold: True
+                tone: 'TEXT'
+            Words:
+                text: 'Which character do you want to open?'
+                font_size: '14sp'
+            Widget:
+                size_hint_y: None
+                height: dp(8)
+            BoxLayout:
+                id: found
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(10)
+            Words:
+                text: root.message
+                tone: 'WARNING'
+                font_size: '13sp'
+            FlatButton:
+                icon: 'folder'
+                text: 'My character is not in the list...'
+                on_release: root.ask_folder()
+    TitleBar:
+        pos_hint: {'top': 1}
+        tone: 'BACK'
+        line: ''
+        Widget:
+        ColorsButton:
+            on_change: app.save_colors(args[1])
+
+<Editor>:
+    orientation: 'vertical'
+    TitleBar:
+        FlatButton:
+            icon: 'left'
+            text: 'Characters'
+            kind: 'quiet'
+            tip: 'Open another character'
+            on_release: root.change_character()
+        Caption:
+            text: root.heading
+            markup: True
+            font_size: '13sp'
+        FlatButton:
+            icon: 'undo'
+            kind: 'quiet'
+            tip: 'Undo (Cmd Z)'
+            on_release: root.undo()
+        FlatButton:
+            icon: 'redo'
+            kind: 'quiet'
+            tip: 'Redo (Cmd Shift Z)'
+            on_release: root.redo()
+        ColorsButton:
+            on_change: app.save_colors(args[1])
+        FlatButton:
+            icon: 'help'
+            kind: 'quiet'
+            tip: 'How does it work?'
+            on_release: root.help()
+        FlatButton:
+            icon: 'save'
+            text: 'Save'
+            kind: 'primary'
+            tip: 'Save this move (Cmd S)'
+            on_release: root.save()
+        FlatButton:
+            id: send_button
+            icon: 'send'
+            text: 'Send to the game...'
+            kind: 'good'
+            tip: 'Put this move into your game'
+            on_release: root.ask_send()
+    BoxLayout:
+        Bar:
+            size_hint_x: None
+            width: dp(200)
+            orientation: 'vertical'
+            line: 'right'
+            BoxLayout:
+                size_hint_y: None
+                height: dp(38)
+                padding: dp(12), dp(5), dp(8), dp(5)
+                spacing: dp(2)
+                Caption:
+                    text: 'Moves'
+                    bold: True
+                    tone: 'TEXT'
+                    font_size: '13sp'
+                FlatButton:
+                    id: rename_button
+                    icon: 'pencil'
+                    kind: 'quiet'
+                    tip: 'Give this move another name'
+                    on_release: root.ask_rename()
+                FlatButton:
+                    id: delete_button
+                    icon: 'trash'
+                    kind: 'quiet'
+                    tip: 'Delete this move'
+                    on_release: root.ask_delete()
+                FlatButton:
+                    id: copy_button
+                    icon: 'copy'
+                    kind: 'quiet'
+                    tip: 'Copy this move with a new name'
+                    on_release: root.ask_new(copy=True)
+                FlatButton:
+                    id: new_button
+                    icon: 'plus'
+                    kind: 'quiet'
+                    tip: 'Make a new move'
+                    on_release: root.ask_new()
+            ItemList:
+                id: moves
+                icon: 'move'
+                on_change: root.choose(args[1])
+            BoxLayout:
+                id: area_title
+                size_hint_y: None
+                height: dp(38)
+                padding: dp(12), dp(5), dp(8), dp(5)
+                spacing: dp(2)
+                Caption:
+                    text: 'Touch areas'
+                    bold: True
+                    tone: 'TEXT'
+                    font_size: '13sp'
+                FlatButton:
+                    icon: 'trash'
+                    kind: 'quiet'
+                    tip: 'Delete the chosen touch area'
+                    on_release: root.delete_area()
+                FlatButton:
+                    icon: 'plus'
+                    kind: 'quiet'
+                    tip: 'Make a new touch area'
+                    on_release: root.ask_area()
+            ItemList:
+                id: areas
+                size_hint_y: .8
+                icon: 'target'
+                on_change: root.select_area(args[1])
+        BoxLayout:
+            orientation: 'vertical'
+            Bar:
+                size_hint_y: None
+                height: max(dp(46), guide.texture_size[1] + dp(18)) if root.has_picture else 0
+                opacity: 1 if root.has_picture else 0
+                disabled: not root.has_picture
+                padding: dp(12), dp(8)
+                spacing: dp(6)
+                tone: 'RAISED'
+                line: 'bottom'
+                Label:
+                    id: guide
+                    text: root.guide
+                    markup: True
+                    text_size: self.width, None
+                    font_size: '12sp'
+                    line_height: 1.15
+                    color: theme.TEXT
+                FlatButton:
+                    text: 'A bit later'
+                    icon: 'right'
+                    width: self.fit if root.step == 3 else 0
+                    opacity: 1 if root.step == 3 else 0
+                    disabled: root.step != 3
+                    on_release: root.step_picture(2)
+                FlatButton:
+                    text: 'Back'
+                    disabled: root.step <= (0 if root.has_video else 1)
+                    on_release: root.go_to_step(root.step - 1)
+                FlatButton:
+                    text: 'Next step'
+                    kind: 'primary'
+                    disabled: root.step >= 4
+                    on_release: root.go_to_step(root.step + 1)
+            Stage:
+                id: stage
+                editor: root
+        Bar:
+            size_hint_x: None
+            width: dp(272)
+            line: 'left'
+            padding: dp(1), 0, 0, 0
+            ScrollView:
+                id: settings
+                bar_width: dp(4)
+                bar_color: theme.FAINT
+                scroll_type: ['bars']
+                do_scroll_x: False
+                BoxLayout:
+                    orientation: 'vertical'
+                    size_hint_y: None
+                    height: self.minimum_height
+                    padding: dp(8)
+                    spacing: dp(2)
+                    Section:
+                        title: 'The start of the video'
+                        shown: root.can_edit and root.has_video
+                        opened: root.step == 0
+                        ValueBar:
+                            id: start
+                            text: 'Video starts at'
+                            unit: ' s'
+                            max: 1
+                            step: 0
+                            digits: 2
+                            begin: root.begin_picture
+                            on_change: root.turn('start', args[1])
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(28)
+                            spacing: dp(6)
+                            FlatButton:
+                                icon: 'left'
+                                size_hint_x: 1
+                                tip: 'One picture back'
+                                on_release: root.move_start(-1)
+                            FlatButton:
+                                icon: 'right'
+                                size_hint_x: 1
+                                tip: 'One picture forward'
+                                on_release: root.move_start(1)
+                    Section:
+                        title: 'Fit the picture'
+                        shown: root.can_edit and root.has_picture
+                        opened: root.step == 1
+                        SwitchRow:
+                            text: 'Move the picture'
+                            tip: 'Drag it, and scroll to make it bigger'
+                            active: root.moving_picture
+                            on_change: root.moving_picture = args[1]
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(28)
+                            spacing: dp(6)
+                            FlatButton:
+                                icon: 'minus'
+                                size_hint_x: 1
+                                tip: 'Smaller'
+                                on_release: root.zoom_picture(1 / 1.05)
+                            FlatButton:
+                                icon: 'plus'
+                                size_hint_x: 1
+                                tip: 'Bigger'
+                                on_release: root.zoom_picture(1.05)
+                            FlatButton:
+                                icon: 'mirror'
+                                size_hint_x: 1
+                                tip: 'Mirror: left and right change places'
+                                on_release: root.mirror_picture()
+                            FlatButton:
+                                icon: 'trash'
+                                size_hint_x: 1
+                                tip: 'Take the picture away'
+                                on_release: root.remove_picture()
+                        ValueBar:
+                            id: fighter
+                            text: 'Strength of the fighter'
+                            max: 1
+                            step: .05
+                            digits: 2
+                            begin: root.begin_picture
+                            on_change: root.turn('fighter', args[1])
+                    Section:
+                        title: 'This pose'
+                        shown: root.can_edit
+                        ValueBar:
+                            id: shoulders
+                            text: 'Turn the shoulders'
+                            min: -90
+                            max: 90
+                            begin: root.begin_change
+                            on_change: root.turn('shoulders', args[1])
+                        ValueBar:
+                            id: hips
+                            text: 'Turn the hips'
+                            min: -90
+                            max: 90
+                            begin: root.begin_change
+                            on_change: root.turn('hips', args[1])
+                        ValueBar:
+                            id: travel
+                            text: 'Goes forward'
+                            unit: ' px/s'
+                            min: -400
+                            max: 400
+                            step: 5
+                            begin: root.begin_change
+                            on_change: root.turn('travel', args[1])
+                        SwitchRow:
+                            text: 'Feet stay on their place'
+                            tip: 'Turn it off for a jump'
+                            active: root.feet
+                            on_change: root.feet = args[1]
+                    Section:
+                        title: 'The hit'
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(28)
+                            Caption:
+                                text: 'Hits with'
+                                size_hint_x: .55
+                            Select:
+                                id: limb
+                                options: root.limbs
+                                on_change: root.set_hit()
+                        Choice:
+                            id: power
+                            options: root.powers
+                            value: 'Hard'
+                            disabled: limb.value == 'Nothing'
+                            on_change: root.set_hit()
+                        Words:
+                            text: 'Go to the moment when it hits, and choose the hand or the foot.' if limb.value == 'Nothing' else 'It hits in the red part of the timeline. Drag its two ends.'
+                    Section:
+                        title: 'Touch area: ' + root.area_label
+                        shown: not root.can_edit and bool(root.area)
+                        Words:
+                            text: f'It is on the bone {root.area_bone}. Drag its two dots to make it longer, or its middle to move it.'
+                        ValueBar:
+                            id: radius
+                            text: 'How thick'
+                            min: 2
+                            max: 80
+                            begin: root.begin_area
+                            on_change: root.turn('radius', args[1])
+                    Section:
+                        title: 'The whole move'
+                        shown: root.can_edit
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(28)
+                            Caption:
+                                text: 'Seconds'
+                                size_hint_x: .55
+                            TextField:
+                                id: length
+                                on_change: root.stretch(args[1])
+                        SwitchRow:
+                            id: loop
+                            text: 'Starts again at the end'
+                            tip: 'For a walk, for example'
+                            on_change: root.set_loop(args[1])
+                        FlatButton:
+                            text: 'Fewer poses'
+                            icon: 'less'
+                            size_hint_x: 1
+                            tip: 'The same move with fewer poses, so it is easier to change'
+                            on_release: root.fewer()
+                    Section:
+                        title: 'Show'
+                        SwitchRow:
+                            text: 'The touch areas'
+                            active: root.shows_areas
+                            on_change: root.shows_areas = args[1]
+                        BoxLayout:
+                            orientation: 'vertical'
+                            size_hint_y: None
+                            height: dp(62) if root.can_edit else 0
+                            spacing: dp(6)
+                            SwitchRow:
+                                text: 'The poses next to it'
+                                active: root.ghosts
+                                height: dp(28) if root.can_edit else 0
+                                opacity: 1 if root.can_edit else 0
+                                disabled: not root.can_edit
+                                on_change: root.ghosts = args[1]
+                            SwitchRow:
+                                text: 'The sword in his hand'
+                                active: root.has_sword
+                                height: dp(28) if root.can_hold else 0
+                                opacity: 1 if root.can_hold else 0
+                                disabled: not root.can_hold
+                                on_change: root.has_sword = args[1]
+                    Section:
+                        title: 'Clothes'
+                        shown: not root.can_edit
+                        Select:
+                            options: root.skins
+                            value: root.skin
+                            on_change: root.skin = args[1]
+                    Section:
+                        title: 'Photo or video'
+                        shown: root.can_edit
+                        Words:
+                            text: '' if root.has_picture else 'Put a photo or a video behind the fighter, and copy the move from it.'
+                            height: 0 if root.has_picture else self.texture_size[1]
+                        FlatButton:
+                            icon: 'picture'
+                            text: 'Another one...' if root.has_picture else 'Choose...'
+                            size_hint_x: 1
+                            on_release: root.ask_picture()
+                    Section:
+                        title: 'Not shown here'
+                        shown: bool(root.notes)
+                        Words:
+                            text: root.notes
+    Bar:
+        size_hint_y: None
+        height: dp(40)
+        padding: dp(10), dp(6)
+        line: 'top'
+        BoxLayout:
+            spacing: dp(4)
+            FlatButton:
+                text: 'Add a pose'
+                icon: 'plus'
+                tip: 'Make a pose at this time'
+                disabled: not root.can_edit
+                opacity: 1 if root.can_edit else 0
+                on_release: root.add_pose()
+            FlatButton:
+                icon: 'copy'
+                kind: 'quiet'
+                tip: 'Copy this pose (Cmd C)'
+                disabled: not root.can_edit
+                opacity: 1 if root.can_edit else 0
+                on_release: root.copy_pose()
+            FlatButton:
+                icon: 'paste'
+                kind: 'quiet'
+                tip: 'Paste the pose (Cmd V)'
+                disabled: not root.can_edit
+                opacity: 1 if root.can_edit else 0
+                on_release: root.paste_pose()
+            FlatButton:
+                icon: 'trash'
+                kind: 'quiet'
+                tip: 'Delete this pose (Delete)'
+                disabled: not root.can_edit
+                opacity: 1 if root.can_edit else 0
+                on_release: root.delete_pose()
+            Widget
+        BoxLayout:
+            size_hint_x: None
+            width: self.minimum_width
+            spacing: dp(4)
+            FlatButton:
+                icon: 'first'
+                kind: 'quiet'
+                tip: 'Pose before (Left)' if root.can_edit else 'A bit back (Left)'
+                on_release: root.back_or_on(-1)
+            FlatButton:
+                icon: 'pause' if root.playing else 'play'
+                text: 'Stop' if root.playing else 'Play'
+                kind: 'primary'
+                tip: 'Space bar'
+                size_hint_x: None
+                on_release: root.play()
+            FlatButton:
+                icon: 'last'
+                kind: 'quiet'
+                tip: 'Next pose (Right)' if root.can_edit else 'A bit forward (Right)'
+                on_release: root.back_or_on(1)
+        BoxLayout:
+            spacing: dp(10)
+            Caption:
+                text: root.title
+                halign: 'right'
+            Choice:
+                id: speed
+                size_hint_x: None
+                width: dp(150)
+                options: ['Slow', 'Half', 'Normal']
+                value: 'Normal'
+    Timeline:
+        id: timeline
+        size_hint_y: None
+        height: dp(86)
+        rows: ['Poses', 'Hit'] if root.can_edit else ['Time', 'Hit']
+        span_text: 'hits'
+        on_seek: root.seek(args[1])
+        on_grab: root.document.remember()
+        on_key: root.move_key(*args[1:])
+        on_end: root.move_end(args[1])
+        on_span: root.move_hit(*args[1:])
+        on_drop: root.show()
+    Bar:
+        size_hint_y: None
+        height: dp(28)
+        padding: dp(12), 0
+        line: 'top'
+        tone: 'RAISED'
+        Caption:
+            text: root.message
+            tone: 'WARNING' if root.message_is_bad else 'MUTED'
+''')
+
+
+class Editor(BoxLayout):
+    playing = BooleanProperty(False)
+    message = StringProperty()
+    message_is_bad = BooleanProperty(False)
+    title = StringProperty()     # Time and pose, above the timeline
+    heading = StringProperty()   # Character and move, at the top
+    feet = BooleanProperty(True)        # They stay on their place
+    can_hold = BooleanProperty(False)       # If he has a bone for the sword
+    has_sword = BooleanProperty(False)
+    ghosts = BooleanProperty(True)      # The poses before and after
+    shows_areas = BooleanProperty(False)
+    moving_picture = BooleanProperty(False)
+    skins = ListProperty(['default'])
+    has_picture = BooleanProperty(False)
+    has_video = BooleanProperty(False)
+    step = NumericProperty(0)   # In STEPS
+    guide = StringProperty()
+    time = NumericProperty(0)
+    limbs = ListProperty()
+    powers = list(POWERS)
+    can_edit = BooleanProperty(True)    # False for an export from Rigby2D
+    skin = StringProperty('default')
+    area = StringProperty()             # The touch area that is chosen
+    area_label = StringProperty()
+    area_bone = StringProperty()
+    notes = StringProperty()
+    size_of_body = 1
+    document = None
+
+    def __init__(self, opened, name=None, **kwargs):
+        self.opened = opened
+        self.body = opened.body
+        self.images = opened.images()
+        self.document = opened.document()
+        self.stamp = self.new_stamp = opened.stamp()
+        self.told = []
+        self.closed = False
+        self.clipboard = None
+        self.popup = None
+        self.picture = None     # The photo or video behind him
+        self.loading = False
+        self.last_folder = str(pathlib.Path.home())
+        can_edit = self.document.can_edit
+        super().__init__(can_edit=can_edit, can_hold=can_edit and (
+            'sword' in self.body.bones), **kwargs)
+        self.limbs = list(self.limb_names())
+        self.shows_areas = not can_edit
+        # What this kind of character doesn't need
+        ids = self.ids
+        for unused in ([ids.send_button, ids.area_title, ids.areas]
+                       if can_edit else [
+                           ids.rename_button, ids.delete_button,
+                           ids.copy_button, ids.new_button]):
+            unused = unused.__self__
+            unused.parent.remove_widget(unused)
+        for name in 'has_sword', 'ghosts', 'shows_areas', 'moving_picture', 'skin':
+            self.fbind(name, ids.stage.redraw)
+        self.measure()
+        names = self.document.names()
+        self.drafted = None     # The name of the work that is kept now
+        self.kept = ''
+        self.open_first([n for n in (name, 'kick') if n in names] + names)
+        if not can_edit:
+            self.tell_problems()
+            Clock.schedule_interval(self.look_for_export, .5)
+        Window.bind(on_key_down=self.key, on_request_close=self.closing,
+                    on_drop_file=self.dropped)
+        Clock.schedule_interval(self.tick, 0)
+        Clock.schedule_interval(self.keep_draft, 1)
+
+    @property
+    def pose(self):
+        """How he looks now. If there is a pose at this time, it is the real
+        one."""
+        i = self.document.pose_near(self.time)
+        return self.document.pose_at(self.time) if i is None else (
+            self.document.poses[i])
+
+    def shown(self):
+        """The parts that are seen now, or None for the usual ones"""
+        if self.can_edit:
+            return None
+        return self.document.character.shown(
+            self.document.name, self.time, self.skin)
+
+    def seen_areas(self):
+        """All touch areas, but not that of a sword he doesn't hold"""
+        shown, carry, seen = self.shown(), set(), set()
+        for part in self.body.parts:
+            carry.add(part['bone'])
+            if (part['name'] in shown if shown is not None
+                    else not part.get('hidden')
+                    or self.has_sword and part['bone'] == 'sword'):
+                seen.add(part['bone'])
+        return [area for area in self.document.areas
+                if area['bone'] in seen or area['bone'] not in carry
+                or not self.can_edit and area['name'] == self.area]
+
+    def neighbours(self):
+        """The poses before and after this time, and how strong they are"""
+        before = [i for i, pose in enumerate(self.document.poses)
+                  if pose['time'] < self.time - .004]
+        after = [i for i, pose in enumerate(self.document.poses)
+                 if pose['time'] > self.time + .004]
+        return [(i, .22) for i in before[-1:]] + [(i, .13) for i in after[:1]]
+
+    def say(self, text, bad=False):
+        self.message = text
+        self.message_is_bad = bad
+
+    def show(self):
+        """After every change"""
+        document = self.document
+        self.time = min(self.time, document.length)
+        ids, pose = self.ids, self.pose
+        ids.moves.items = document.names()
+        ids.moves.value = document.name
+        ids.loop.active = document.loop
+        ids.length.value = f'{document.length:.2f}'
+        if self.can_edit:
+            ids.shoulders.value = self.body.twist(pose, 'shoulders')
+            ids.hips.value = self.body.twist(pose, 'hips')
+            ids.travel.value = pose['travel']
+        else:
+            self.show_area()
+        hit = document.hit
+        limb = hit['with'] if hit else None
+        ids.limb.value = next((text for text, one in self.limb_names().items()
+                               if one == limb), f'{limb} (gone)')
+        if hit:
+            ids.power.value = min(POWERS, key=lambda text: abs(
+                POWERS[text] - hit['power']))
+        self.find_picture()
+        i = document.pose_near(self.time)
+        self.title = f'{self.time:.2f} of {document.length:.2f} s' + (
+            '' if not self.can_edit else '   between two poses' if i is None
+            else f'   pose {i + 1} of {len(document.poses)}')
+        folder, unsaved = self.opened.name, document.changed
+        self.heading = (
+            f'{escape_markup(folder)}   /   [b][color={theme.hex("TEXT")}]'
+            f'{escape_markup(document.name)}[/color][/b]'
+            + (f'   [color={theme.hex("WARNING")}]not saved yet[/color]'
+               if unsaved else ''))
+        App.get_running_app().title = 'Movent: {}, {}{}'.format(
+            folder, document.name, ' (not saved)' if unsaved else '')
+        self.show_time()
+        ids.stage.redraw()
+
+    def show_time(self):
+        """Only the timeline"""
+        document, timeline = self.document, self.ids.timeline
+        timeline.length = document.length
+        timeline.time = self.time
+        # Those of Rigby2D are very many, and they can't be changed here
+        timeline.keys = [pose['time'] for pose in document.poses
+                         ] if self.can_edit else []
+        timeline.end_moves = document.loop and self.can_edit
+        hit = document.hit
+        timeline.span = [hit['from'], hit['to']] if hit else []
+
+    # What you do in the timeline
+
+    def seek(self, time):
+        self.stop()
+        self.go(time)
+
+    def move_key(self, i, time):
+        self.document.set_time(i, time)
+        self.time = self.document.poses[i]['time']
+        self.show()
+
+    def move_end(self, time):
+        self.document.set_end(time)
+        self.show()
+
+    def move_hit(self, which, time):
+        self.document.move_hit(('from', 'to')[which], time)
+        self.show()
+
+    # Files
+
+    def open(self, name):
+        self.stop()
+        self.document.open(name)
+        self.time = 0
+        count = len(self.document.poses)
+        if self.can_edit:
+            self.look_for_sword()
+        if not self.can_edit:
+            self.say(f'{name}: choose what it hits with. You change the '
+                     'poses in Rigby2D.')
+        elif self.document.data.get('source') == send.SOURCE:
+            self.say(f'{name} comes from Rigby2D. Better change it there: if '
+                     'you send it again, changes from here are replaced.')
+        elif count > 16:
+            self.say(f'{name} has {count} poses. Press "Fewer poses" before '
+                     'you change it, or a change is only a short twitch.')
+        else:
+            self.say(f'{name} is open. Drag the dots.')
+        self.show()
+
+    def open_first(self, names):
+        """Opens the first one of these moves that isn't broken"""
+        problem = 'There are no moves'
+        for name in names:
+            try:
+                self.open(name)
+                return
+            except (OSError, ValueError) as error:
+                problem = str(error)
+        raise ValueError(problem)
+
+    def try_to_open(self, name):
+        try:
+            self.open(name)
+        except (OSError, ValueError) as error:
+            self.say(f'{error}. It can not be opened.', bad=True)
+            self.show()
+
+    # Work that isn't saved yet
+
+    def keep_draft(self, *_):
+        """Once in a second, and if something goes wrong"""
+        document = self.document
+        try:
+            if document.changed:
+                name, text = document.draft_name, document._copy()
+                if (name, text) != (self.drafted, self.kept):
+                    if self.drafted not in (None, name):
+                        self.drop_draft()
+                    drafts.keep(self.opened.file, name, text)
+                    self.drafted, self.kept = name, text
+            else:
+                self.drop_draft()
+        except OSError:
+            pass    # For example, the disk is full. Saving will tell it.
+
+    def drop_draft(self):
+        if self.drafted is not None:
+            drafts.drop(self.opened.file, self.drafted)
+            self.drafted = None
+
+    def ask_draft(self):
+        """Did the editor stop before you could save?"""
+        found = drafts.find(self.opened.file)
+        if not found or self.closed:
+            return
+        name, text, when = found[0]
+        what = f'your work on {name}' if name else (
+            'when the moves hit, and the touch areas')
+
+        def done(answer, _):
+            if answer == 'Bring it back':
+                try:
+                    self.document.restore(name, text)
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    return ('It does not fit to this character any more. You '
+                            'can only throw it away.')
+                self.time = 0
+                self.drafted, self.kept = name, ''
+                self.show()
+                self.say('It is back. Click "Save" to keep it.')
+            else:
+                drafts.drop(self.opened.file, name)
+                Clock.schedule_once(lambda _: self.ask_draft())
+        self.ask(['Bring it back', 'Throw it away'], done,
+                 title='You have work that is not saved',
+                 text=f'Movent stopped before you could save {what}, on '
+                      + time.strftime('%d.%m.%Y at %H:%M',
+                                      time.localtime(when)) + '.')
+
+    def look_for_sword(self):
+        """Shows the sword, if the move needs it"""
+        document = self.document
+        needs = (document.hit or {}).get('with') == 'sword' or any(
+            abs(pose['angles'].get('sword', 0)) > .1 for pose in document.poses)
+        self.has_sword = needs
+
+    def choose(self, name):
+        if name == self.document.name:
+            return
+        if self.can_edit:
+            self.first_save(lambda: self.try_to_open(name))
+        else:
+            self.try_to_open(name)      # The settings of all moves are saved together
+        self.show()
+
+    def ask(self, *args, **kwargs):
+        popup = self.popup = Dialog(*args, **kwargs)
+
+        def closed(*_):
+            # The answer can have opened the next one already
+            if self.popup is popup:
+                self.popup = None
+        popup.bind(on_dismiss=closed)
+        popup.open()
+
+    def first_save(self, then):
+        """Asks before something is lost"""
+        self.stop()
+        if not self.document.changed:
+            then()
+            return
+
+        def done(answer, _):
+            if answer == 'Save' and not self.save():
+                return self.message
+            if answer != 'Go back':
+                self.drop_draft()
+                then()
+            else:
+                self.show()
+        self.ask(['Save', "Don't save", 'Go back'], done,
+                 title='Not saved yet',
+                 text=f'You changed {self.document.name}. '
+                          'Do you want to save it?' if self.can_edit else
+                 'You changed when it hits, or the touch areas. Do you want '
+                 'to save that?')
+
+    def ask_new(self, copy=False):
+        def done(answer, name):
+            if answer == 'Go back':
+                return
+            try:
+                if copy:
+                    self.document.check_name(name)
+                    self.document.name = name
+                    self.document.saved = None
+                else:
+                    self.document.new(name)
+                    self.time = 0
+            except ValueError as error:
+                return str(error)
+            self.say(f'{name} is new. Click on a time in the timeline, and drag '
+                     'the dots. That makes a new pose.')
+            self.show()
+
+        def ask():
+            self.ask(['OK', 'Go back'], done, with_field=True,
+                     title='A copy with another name' if copy
+                     else 'A new move',
+                     text='What is its name? For example: jump_kick')
+        if copy:
+            self.stop()
+            ask()
+        else:
+            self.first_save(ask)
+
+    def ask_rename(self):
+        old = self.document.name
+
+        def done(answer, name):
+            if answer == 'Go back' or name == old:
+                return
+            try:
+                self.document.rename(name)
+            except (OSError, ValueError) as error:
+                return str(error)
+            self.say(f'{old} is {name} now.')
+            self.show()
+        self.stop()
+        self.ask(['OK', 'Go back'], done, with_field=True, field=old,
+                 title=f'Another name for {old}',
+                 text='If your game uses this name, change it there too.')
+
+    def ask_delete(self):
+        name = self.document.name
+
+        def done(answer, _):
+            if answer != 'Delete':
+                return
+            names = self.document.names()
+            try:
+                self.document.delete()
+            except (OSError, ValueError) as error:
+                return str(error)
+            self.drop_draft()
+            # The next one in the list
+            others = [one for one in names if one != name]
+            self.open_first([one for one in others if one > name]
+                            + others[::-1])
+            self.say(f'{name} is deleted. A copy is in the folder backup.'
+                     if name in names else f'{name} is gone.')
+        self.stop()
+        self.ask(['Delete', 'Go back'], done, title=f'Delete {name}?',
+                 text='If your game uses this move, it will miss it. A copy '
+                      'goes into the folder backup, next to your moves.')
+
+    def ask_copy(self):
+        self.ask_new(copy=True)
+
+    def save(self):
+        try:
+            self.document.save()
+        except (OSError, ValueError) as error:
+            self.say(f'It could not be saved: {error}', bad=True)
+            return False
+        self.say(f'{self.document.name} is saved. Start the game again to '
+                 'see it there.' if self.can_edit else
+                 f'Saved in {self.document.file.name}. The files of Rigby2D '
+                 'are not changed.')
+        self.show()
+        return True
+
+    def change_character(self):
+        self.first_save(App.get_running_app().start)
+
+    def close(self):
+        """Another character is coming. This one doesn't listen any more."""
+        self.closed = True
+        Window.unbind(on_key_down=self.key, on_request_close=self.closing,
+                      on_drop_file=self.dropped)
+        Window.unbind(mouse_pos=self.ids.stage.look)
+        Clock.unschedule(self.tick)
+        Clock.unschedule(self.keep_draft)
+        Clock.unschedule(self.look_for_export)
+
+    def help(self):
+        self.stop()
+        self.ask(['OK'], title='How does it work?', markup=True,
+                 text=HELP_GAME if self.can_edit else HELP_RIGBY)
+
+    def closing(self, *_, **__):
+        if self.popup:
+            return True
+        if self.document.changed:
+            self.first_save(App.get_running_app().stop)
+            return True
+        return False
+
+    # An export from Rigby2D
+
+    def measure(self):
+        """How big the body is, compared to the fighter"""
+        if not self.can_edit:
+            spots = self.body.places(self.body.full(
+                self.document.character.moves[self.document.names()[0]]
+                ['poses'][0]))
+            self.size_of_body = max(
+                max(spot[1] for spot in spots.values()) / 240, .05)
+            notes = self.document.character.notes
+            self.notes = '\n'.join(notes[:5]) + (
+                f'\nand {len(notes) - 5} more' if notes[5:] else '')
+            self.skins = ['default', *self.document.character.skins]
+        self.ids.stage.fit()
+
+    def look_for_export(self, _):
+        """Is there a new one? It waits until all files are written."""
+        stamp = self.opened.stamp()
+        if stamp == self.stamp:
+            self.new_stamp = stamp
+        elif (stamp != self.new_stamp or self.popup or self.ids.stage.dragged
+              or self.ids.timeline.dragged):
+            self.new_stamp = stamp
+        else:
+            self.stamp = stamp
+            self.load_export()
+
+    def load_export(self):
+        self.stop()
+        try:
+            new = character.Opened(self.opened.file)
+            images = new.images()
+        # Half a picture or a wrong file can fail in many ways
+        except Exception as error:
+            self.say(f'The new export does not work: {error}', bad=True)
+            return
+        self.opened, self.body, self.images = new, new.body, images
+        before = self.document.name
+        self.document.replace(new.body, new.rigby)
+        if self.skin not in self.document.character.skins:
+            self.skin = 'default'
+        self.measure()
+        self.say('This is the new export from Rigby2D.' + (
+            '' if self.document.name == before else f' {before} is gone.'))
+        self.show()
+        self.tell_problems()
+
+    def tell_problems(self):
+        problems = self.document.problems()
+        if problems and problems != self.told:
+            more = len(problems) - 3
+            self.ask(['OK'], lambda *_: None,
+                     title='Some settings do not fit any more',
+                     text='\n'.join(problems[:3]) + (
+                         f'\nand {more} more' if more > 0 else '')
+                     + '\nThe settings are kept.')
+        self.told = problems
+
+    # Into the game
+
+    def ask_send(self):
+        self.stop()
+        folder = send.game()
+        if folder is None:
+            self.ask_game()
+            return
+
+        def done(answer, name):
+            if answer == 'Other game...':
+                self.ask_game()
+            elif answer == 'Whole character...':
+                self.ask_send_all()
+            elif answer == 'Send':
+                try:
+                    parcel = send.Parcel(self.document, folder, name)
+                    if parcel.replaces:
+                        self.ask_replace(parcel)
+                    else:
+                        self.send(parcel)
+                except (OSError, ValueError, KeyError) as error:
+                    return str(error)
+        self.ask(['Send', 'Whole character...', 'Other game...', 'Go back'],
+                 done, with_field=True, field=self.document.name,
+                 title=f'Send {self.document.name} to {folder.name}',
+                 text='What is its name in the game?')
+
+    def ask_send_all(self):
+        """The character himself, with all his moves"""
+        self.stop()
+        folder = send.game()
+        if folder is None:
+            self.ask_game(self.ask_send_all)
+            return
+
+        def done(answer, name):
+            if answer == 'Send':
+                try:
+                    family = send.Family(self.document, folder, name)
+                    if family.notes or family.replaces:
+                        self.ask_family(family)
+                    else:
+                        self.send_family(family)
+                except (OSError, ValueError, KeyError) as error:
+                    return str(error)
+        try:
+            name = send.free_name(self.document, folder)
+        except (OSError, KeyError) as error:
+            self.say(str(error), bad=True)
+            return
+        self.ask(['Send', 'Go back'], done, with_field=True, field=name,
+                 title=f'Send the whole character to {folder.stem}',
+                 text='The game gets his picture, his atlas, his bones and all '
+                      'his moves.\n\nWhat is his name in the game?')
+
+    def ask_family(self, family):
+        def done(answer, _):
+            if answer != 'Go back':
+                try:
+                    self.send_family(family)
+                except OSError as error:
+                    return str(error)
+        text = ''
+        if family.replaces:
+            text = (f'{family.name} is in the game already. Do you want to '
+                    'replace him? Files that change are kept in the folders '
+                    'with the name backup.\n\n')
+        if family.notes:
+            text += 'You should know:\n' + '\n'.join(
+                f'- {note}' for note in family.notes[:6])
+            if family.notes[6:]:
+                text += f'\n- and {len(family.notes) - 6} more'
+        self.ask(['Replace' if family.replaces else 'Send', 'Go back'], done,
+                 title=f'Send {family.name}', text=text.strip())
+
+    def send_family(self, family):
+        family.send()
+        self.say(f'{family.name} is in the game, with '
+                 f'{len(family.files) - 3} moves.')
+
+        def done(answer, _):
+            if answer == 'Copy the lines':
+                Clipboard.copy(family.code())
+                self.say('Copied. Paste the lines into your game.')
+        # The question before this one is still open
+        Clock.schedule_once(lambda _: self.ask(
+            ['Copy the lines', 'OK'], done,
+            title=f'{family.name} is in the game',
+            text='Your game has to load him. These lines do it. skeletons is '
+                 f'the skeleton system of your game.\n\n{family.code()}'))
+
+    def ask_replace(self, parcel):
+        def done(answer, _):
+            if answer == 'Replace it':
+                try:
+                    self.send(parcel)
+                except OSError as error:
+                    return str(error)
+        self.ask(['Replace it', 'Go back'], done,
+                 title=f'The game already has {parcel.name}',
+                 text=f'Do you want to replace {parcel.name} in the game? '
+                          'The old one is kept in moves/backup.')
+
+    def send(self, parcel):
+        parcel.send()
+        self.say(f'{parcel.name} is in the game. Start the game again. '
+                 + ' '.join(parcel.notes))
+
+    def ask_game(self, then=None):
+        def chosen(folder):
+            try:
+                send.choose_game(folder)
+            except (OSError, ValueError) as error:
+                self.say(str(error), bad=True)
+                return
+            Clock.schedule_once(lambda _: (then or self.ask_send)())
+
+        def look(folder):
+            self.finder = Finder(folder, chosen, lambda text: self.say(
+                text, bad=True), pick=True)
+        games = {folder.stem if folder.is_file() else folder.name: folder
+                 for kind, folder in character.nearby()
+                 if kind == 'game'}
+
+        def done(answer, _):
+            if answer in games:
+                chosen(games[answer])
+            elif answer == 'Another folder...':
+                FileDialog(look, path=character.HERE.parent,
+                           title='Go into the folder of the game').open()
+        self.ask([*list(games)[:2], 'Another folder...', 'Go back'], done,
+                 title='Which game?',
+                 text='Choose the game that gets the '
+                      f'{"character" if then else "move"}.')
+
+    def limb_names(self):
+        """What a move can hit with"""
+        if self.can_edit:
+            return {text: limb for text, limb in LIMBS.items()
+                    if limb != 'sword' or self.can_hold}
+        return {'Nothing': None} | {label(area['name']): area['name']
+                                    for area in self.document.areas}
+
+    def show_area(self):
+        areas = {label(area['name']): area['name']
+                 for area in self.document.areas}
+        if self.area not in areas.values():
+            self.area = next(iter(areas.values()), '')
+        self.limbs = list(self.limb_names())
+        self.ids.areas.items = list(areas)
+        self.area_label = label(self.area) if self.area else ''
+        self.ids.areas.value = self.area_label
+        area = self.document.area(self.area)
+        self.area_bone = area['bone'] if area else ''
+        if area:
+            self.ids.radius.value = area['radius']
+
+    def select_area(self, text):
+        self.area = next((area['name'] for area in self.document.areas
+                          if label(area['name']) == text), '')
+        self.show()
+
+    def begin_area(self):
+        self.stop()
+        self.document.remember()
+        return bool(self.area)
+
+    def ask_area(self):
+        self.stop()
+
+        def done(answer, text):
+            if answer == 'Go back':
+                return
+            name, _, bone = text.partition(' ')
+            bones = self.document.places_for_areas()
+            bone = bone.strip() or self.area_bone
+            if bone not in bones:
+                return ('There is no such bone. These are the bones: '
+                        + ', '.join(bones))
+            self.document.remember()
+            try:
+                self.document.add_area(name, bone)
+            except ValueError as error:
+                return str(error)
+            self.area = name
+            self.show()
+            self.say(f'{label(name)} is new. Drag it to its place.')
+        self.ask(['OK', 'Go back'], done, with_field=True,
+                 title='A new touch area',
+                 text='Write its name, a space, and the bone it is on. '
+                          'For example: ear head')
+
+    def delete_area(self):
+        if self.area and self.change(self.document.delete_area, self.area):
+            self.say('The touch area is deleted. Undo brings it back.')
+
+    # The photo or video behind him
+
+    @property
+    def place(self):
+        """Where the picture is, and how big"""
+        return self.document.data['behind']
+
+    @property
+    def moves_picture(self):
+        return self.has_picture and self.moving_picture
+
+    def find_picture(self):
+        """After every change, because undo can bring another one"""
+        place, before = self.document.data.get('behind'), self.picture
+        if not place:
+            self.picture = None
+        elif not self.picture or self.picture.name != place['name']:
+            try:
+                self.picture = behind.Behind(place['name'])
+            except (OSError, ValueError, KeyError):
+                self.picture = None
+                self.say(f"The picture behind/{place['name']} is gone.",
+                         bad=True)
+        self.has_picture = self.picture is not None
+        self.has_video = self.has_picture and self.picture.is_video
+        if self.has_picture:
+            if self.picture is not before:   # The move was made earlier
+                self.go_to_step(COPY)
+            ids = self.ids
+            ids.fighter.value = place['fighter']
+            ids.start.max = max(self.picture.seconds, .01)
+            ids.start.value = place['start']
+        else:
+            self.moving_picture = False
+
+    def ask_picture(self):
+        self.stop()
+        popup = self.popup = FileDialog(
+            self.load_picture, behind.PHOTOS | behind.VIDEOS,
+            self.last_folder, title='Choose a photo or a video. You can also '
+                                    'drop it into the window.')
+        popup.bind(on_dismiss=lambda *_: setattr(self, 'popup', None))
+        popup.open()
+
+    def dropped(self, _, path, *__):
+        if not self.can_edit:
+            self.say('Photos and videos only work for moves that you make '
+                     'here.', bad=True)
+        elif not self.popup:
+            self.load_picture(os.fsdecode(path))
+
+    def load_picture(self, path):
+        """It works in the background, or the window would stand still"""
+        if self.loading:
+            return
+        self.stop()
+        self.loading = True
+        self.last_folder = str(pathlib.Path(path).parent)
+        self.say(f'Loading {pathlib.Path(path).name}...')
+        document = self.document.name
+
+        def work():
+            try:
+                name, problem = behind.load(path), None
+            except (behind.Problem, OSError, ValueError) as error:
+                name, problem = None, str(error)
+            Clock.schedule_once(lambda _: self.loaded(
+                document, name, problem))
+        threading.Thread(target=work, daemon=True).start()
+
+    def loaded(self, document, name, problem):
+        self.loading = False
+        if self.closed:
+            return
+        if problem:
+            self.say(problem, bad=True)
+            return
+        if document != self.document.name:
+            self.say('Another move is open now. Load the picture again.',
+                     bad=True)
+            return
+        self.document.remember()
+        self.document.data['behind'] = behind.settings(name)
+        self.show()
+        self.go(0)
+        self.go_to_step(self.first_step)
+        self.say('Only the first minute of the video is used.'
+                 if self.has_video and self.picture.seconds > behind.SECONDS - 1
+                 else 'It is behind the fighter now. The line at the top '
+                      'tells you what to do.')
+
+    @property
+    def first_step(self):
+        return FIND if self.has_video else FIT
+
+    def go_to_step(self, step):
+        self.step = step
+        self.moving_picture = step == FIT
+        self.write_guide()
+
+    def write_guide(self):
+        first, color = self.first_step, theme.hex('ACCENT')
+        self.guide = (f'[b][color={color}]Step {self.step - first + 1} of '
+                      f'{len(STEPS) - first}[/color][/b]   '
+                      f'{STEPS[self.step]}')
+
+    def recolor(self):
+        """Light or dark: the texts with colors inside are written again"""
+        self.write_guide()
+        self.show()
+
+    def move_start(self, way):
+        """The video starts one picture earlier or later"""
+        self.begin_picture()
+        start = self.place['start'] + way / self.picture.fps
+        self.place['start'] = min(max(start, 0), self.picture.seconds)
+        self.show()
+
+    def begin_picture(self):
+        self.stop()
+        self.document.remember()
+        return True
+
+    def move_picture(self, x, y):
+        self.place['x'] += x
+        self.place['y'] += y
+        self.show()
+
+    def zoom_picture(self, factor, x=0, y=0):
+        self.begin_picture()
+        behind.zoom(self.place, factor, x, y)
+        self.show()
+
+    def mirror_picture(self):
+        self.begin_picture()
+        self.place['flip'] = not self.place['flip']
+        self.show()
+
+    def remove_picture(self):
+        self.begin_picture()
+        del self.document.data['behind']
+        self.show()
+        self.say('The picture is away. Undo brings it back.')
+
+    def step_picture(self, way):
+        """One picture of the video back or forward"""
+        self.stop()
+        fps = self.picture.fps * self.place['speed'] if self.has_video else 30
+        time = (round(self.time * fps) + way) / fps
+        if time > self.document.length + .001 and self.can_edit:
+            self.say('The move ends here. Does the video go on? Drag the last '
+                     'pose in the timeline to the right.')
+        self.go(min(max(time, 0), self.document.length))
+
+    # Changes
+
+    def begin_change(self):
+        """Before a change of the pose. Between two poses, it makes a new one.
+        """
+        self.stop()
+        self.document.remember()
+        if self.document.pose_near(self.time) is None:
+            return self.add_pose(False)
+        return True
+
+    def drag(self, handle, x, y):
+        _, bone, _, what = handle
+        body, pose = self.body, self.pose
+        if what in ('arm', 'leg'):
+            body.reach(pose, what, bone.rsplit('_', 1)[1], x, y)
+        elif what in ('upper_arm', 'thigh'):
+            body.aim(pose, f"{what}_{bone.rsplit('_', 1)[1]}", x, y)
+        elif what == 'aim':
+            body.aim(pose, bone, x, y)
+        elif what == 'back':
+            body.aim(pose, 'chest', x, y)
+        else:
+            def change():
+                if what == 'waist':
+                    body.aim(pose, 'hip', x, y)
+                else:
+                    pose['x'], pose['y'] = x, y
+            if self.feet:
+                body.with_feet(pose, change)
+            else:
+                change()
+        self.show()
+
+    def turn(self, what, value):
+        if what in ('fighter', 'start'):
+            self.place[what] = value
+            self.show()
+            return
+        if what == 'radius':
+            area = self.document.area(self.area)
+            if area:
+                area['radius'] = round(value, 1)
+                self.show()
+            return
+        pose = self.pose
+        if what == 'travel':
+            pose['travel'] = value
+        elif what == 'hips' and self.feet:
+            self.body.with_feet(
+                pose, lambda: self.body.twist(pose, what, value))
+        else:
+            self.body.twist(pose, what, value)
+        self.show()
+
+    def change(self, do, *args):
+        """Does something with undo, and says what is wrong"""
+        self.stop()
+        self.document.remember()
+        try:
+            do(*args)
+        except ValueError as error:
+            self.say(str(error), bad=True)
+            self.show()
+            return False
+        self.show()
+        return True
+
+    def add_pose(self, say=True):
+        there = self.document.pose_near(self.time) is not None
+        done = self.change(self.document.add_pose, self.time)
+        if done and there and say:
+            self.say('There already is a pose. Click on another time first.')
+        elif done:
+            self.say(f'A new pose at {self.time:.2f} seconds.')
+        return done
+
+    def delete_pose(self):
+        i = self.document.pose_near(self.time)
+        if i is None:
+            self.say('Click on a pose in the timeline first.', bad=True)
+        elif self.change(self.document.delete_pose, i):
+            self.say('The pose is deleted. Undo brings it back.')
+
+    def copy_pose(self):
+        self.clipboard = self.body.full(self.pose)
+        self.say('Copied. Go to another time, and paste it.')
+
+    def paste_pose(self):
+        if self.clipboard is None:
+            self.say('Copy a pose first.', bad=True)
+        elif self.begin_change():
+            self.pose.update(self.body.full(self.clipboard))
+            self.say('Pasted.')
+            self.show()
+
+    def fewer(self):
+        before = len(self.document.poses)
+        if self.change(self.document.fewer):
+            self.say(f'{before} poses before, {len(self.document.poses)} now. '
+                     'It looks almost the same.')
+
+    def set_loop(self, loop):
+        self.change(self.document.set_loop, loop)
+
+    def stretch(self, text):
+        def do():
+            try:
+                length = float(text.replace(',', '.'))
+            except ValueError:
+                raise ValueError('Write a number, for example 0.8') from None
+            part = self.time / self.document.length
+            self.document.stretch(length)
+            self.time = part * length
+        if self.change(do):
+            self.say('The whole move is slower or faster now.')
+
+    def set_hit(self):
+        limb = self.limb_names().get(self.ids.limb.value, '')
+        if limb == '':
+            return      # It is gone
+        new = not self.document.hit
+        self.change(self.document.set_hit, limb,
+                    POWERS[self.ids.power.value], self.time)
+        if limb == 'sword' and self.can_edit:
+            self.has_sword = True
+        if limb and new:
+            self.say('It hits in the red part of the timeline. Drag its ends.')
+
+    def undo(self):
+        self.stop()
+        self.document.undo()
+        self.show()
+
+    def redo(self):
+        self.stop()
+        self.document.redo()
+        self.show()
+
+    # Time
+
+    def go(self, time):
+        """To this time, or to a pose that is very close"""
+        i = self.document.pose_near(time, self.ids.timeline.near)
+        self.time = time if i is None else self.document.poses[i]['time']
+        self.show()
+
+    def next_pose(self, way):
+        self.stop()
+        times = [pose['time'] for pose in self.document.poses]
+        if way > 0:
+            self.go(next((t for t in times if t > self.time + .004), times[0]))
+        else:
+            self.go(next((t for t in reversed(times) if t < self.time - .004),
+                         times[-1]))
+
+    def back_or_on(self, way):
+        if self.can_edit:
+            self.next_pose(way)
+        else:
+            self.step_picture(way)
+
+    def play(self):
+        if self.playing:
+            self.stop()
+            return
+        self.back = self.time
+        self.move = self.document.move()
+        self.springs = editing.Springs()
+        self.time = self.waited = 0
+        self.spots = self.body.places(self.document.pose_at(0), self.springs)
+        self.playing = True
+
+    def stop(self):
+        if self.playing:
+            self.playing = False
+            self.time = self.back
+            self.ids.stage.way = 0
+            self.show()
+
+    def tick(self, dt):
+        if not self.playing:
+            return
+        dt = min(dt, .05) * SPEEDS[self.ids.speed.value]
+        document, stage = self.document, self.ids.stage
+        time = self.time + dt
+        if document.loop:
+            time %= document.length
+        elif time >= document.length:
+            # He waits a moment at the end, so you can see it
+            self.waited += dt
+            time = document.length
+            if self.waited > .5:
+                time = self.waited = stage.way = 0
+        self.time = time
+        pose = document.pose_at(time, self.move)
+        if not self.waited:
+            stage.way += pose['travel'] * dt
+        edge = stage.width / stage.zoom / 2 + 60
+        if abs(stage.way) > edge:
+            stage.way = -edge if stage.way > 0 else edge
+        # Small steps, or the springs aren't exact
+        steps = max(1, round(dt * 60))
+        for _ in range(steps):
+            self.spots = self.body.places(pose, self.springs, dt / steps)
+        stage.redraw()
+        self.ids.timeline.time = time
+        self.title = f'{time:.2f} of {document.length:.2f} s'
+
+    def key(self, _, key, code, text, modifiers):
+        if self.popup:
+            if key == 27:
+                self.popup.dismiss()
+            return True
+        if self.ids.length.focus:
+            return False
+        letter = chr(key) if 0 < key < 128 else ''
+        if 'meta' in modifiers or 'ctrl' in modifiers:
+            do = {'z': self.redo if 'shift' in modifiers else self.undo,
+                  'y': self.redo, 's': self.save, 'c': self.copy_pose,
+                  'v': self.paste_pose}.get(letter)
+            if not self.can_edit and letter in 'cv':
+                do = None
+        elif not self.can_edit:
+            do = {44: lambda: self.step_picture(-1), 32: self.play,
+                  46: lambda: self.step_picture(1),
+                  275: lambda: self.step_picture(1),
+                  276: lambda: self.step_picture(-1)}.get(key)
+        else:
+            do = {44: lambda: self.step_picture(-1),
+                  46: lambda: self.step_picture(1), 32: self.play, 275: lambda: self.next_pose(1),
+                  276: lambda: self.next_pose(-1), 8: self.delete_pose,
+                  127: self.delete_pose}.get(key)
+        if do:
+            do()
+        return True
+
+
+class Start(FloatLayout):
+    """Here you choose the character"""
+    message = StringProperty()
+
+    def __init__(self, choose, message='', **kwargs):
+        super().__init__(message=message, **kwargs)
+        self.choose = choose
+        home = str(pathlib.Path.home())
+        for kind, folder in character.nearby():
+            badge, icon, tint, does = KINDS[kind]
+            card = Card(title=folder.stem if folder.is_file()
+                        else folder.name, badge=badge, icon=icon, tint=tint,
+                        text=does, note=str(folder).replace(home, '~'))
+            card.bind(on_release=lambda _, folder=folder: self.open(folder))
+            self.ids.found.add_widget(card)
+
+    def open(self, folder, pick=False):
+        """Asks for the files that aren't in the usual places"""
+        self.say('')
+        self.finder = Finder(folder, lambda path: self.say(
+            self.choose(path) or ''), self.say, pick)
+
+    def say(self, text):
+        self.message = text
+
+    def ask_folder(self):
+        FileDialog(lambda folder: self.open(folder, pick=True),
+                   path=character.HERE.parent,
+                   title='Go into the folder of the character').open()
+
+
+class Careful(ExceptionHandler):
+    """If something goes wrong, your work is kept, and Movent stays open. Only
+    if it goes wrong again and again, it stops."""
+    def __init__(self, app):
+        super().__init__()
+        self.app, self.times = app, []
+
+    def handle_exception(self, error):
+        if not isinstance(error, Exception):
+            return ExceptionManager.RAISE       # For example Ctrl C
+        editor, now = self.app.editor, time.monotonic()
+        self.times = [t for t in self.times if now - t < 3] + [now]
+        if editor:
+            try:
+                editor.keep_draft()
+            except Exception:
+                Logger.exception('Movent: the work could not be kept')
+        if len(self.times) > 5:
+            return ExceptionManager.RAISE
+        Logger.error('Movent: %s', ''.join(traceback.format_exception(error)))
+        text = f'Something went wrong: {type(error).__name__} {error}.'
+        if editor:
+            editor.say(f'{text} Your work is kept. Better save it now.',
+                       bad=True)
+        return ExceptionManager.PASS
+
+
+class EditorApp(App):
+    title = 'Movent'
+
+    def __init__(self, folder=None, name=None, **kwargs):
+        super().__init__(**kwargs)
+        self.folder, self.name_of_move = folder, name
+        self.editor = None
+        self.icon = ICON
+
+    def on_start(self):
+        mac.own_icon()
+
+    def build(self):
+        look = settings.read().get('look')
+        theme.choose(look if look in ('light', 'dark') else 'system')
+        theme.bind(mode=self.recolor)
+        Window.clearcolor = theme.BACK
+        self.place = BoxLayout()
+        ExceptionManager.add_handler(Careful(self))
+        splash = KickSplash()
+        splash.bind(on_done=self.begin)
+        self.place.add_widget(splash)
+        return self.place
+
+    def begin(self, *_):
+        """The splash screen is over"""
+        open_window(*SIZE, LEAST)
+        self.make_menus()
+        if self.folder and self.choose(self.folder) is None:
+            return
+        self.start()
+        if self.folder:     # It says what is wrong, or asks for the files
+            self.place.children[0].open(self.folder)
+
+    def make_menus(self):
+        """The menu bar at the top of the screen, on a Mac. An item is grey
+        when it can't be used now."""
+        def item(text, do, key='', shift=False, when=lambda editor: True):
+            """do: a method of the Editor, which can be another one later"""
+            return Item(
+                text, lambda: self.editor and getattr(self.editor, do)(),
+                key, shift, lambda: bool(
+                    self.editor and self.is_free() and when(self.editor)))
+
+        def own(editor):
+            return editor.can_edit
+
+        def on_pose(editor):
+            return editor.can_edit and (
+                editor.document.pose_near(editor.time) is not None)
+
+        menu_bar('Movent', {
+            'File': [
+                item('Open Another Character...', 'change_character'),
+                LINE,
+                item('Save', 'save', 's',
+                     when=lambda editor: editor.document.changed),
+                item('Send This Move to the Game...', 'ask_send',
+                     when=lambda editor: not editor.can_edit),
+                item('Send the Whole Character...', 'ask_send_all',
+                     when=lambda editor: not editor.can_edit)],
+            'Edit': [
+                item('Undo', 'undo', 'z',
+                     when=lambda editor: editor.document.undos),
+                item('Redo', 'redo', 'z', shift=True,
+                     when=lambda editor: editor.document.redos),
+                LINE,
+                item('Copy Pose', 'copy_pose', 'c', when=own),
+                item('Paste Pose', 'paste_pose', 'v', when=lambda editor:
+                     editor.can_edit and editor.clipboard is not None)],
+            'Move': [
+                item(lambda: 'Stop' if self.editor and self.editor.playing
+                     else 'Play', 'play'),
+                LINE,
+                item('New Move...', 'ask_new', when=own),
+                item('Copy This Move...', 'ask_copy', when=own),
+                item('Rename This Move...', 'ask_rename', when=own),
+                item('Delete This Move...', 'ask_delete', when=own),
+                LINE,
+                item('Add a Pose', 'add_pose', when=own),
+                item('Delete Pose', 'delete_pose', when=on_pose)],
+            HELP: [item('How Does It Work?', 'help')]
+        }, settings=[
+            Item(text, lambda choice=choice: self.choose_colors(choice),
+                 ticked=lambda choice=choice: theme.choice == choice)
+            for choice, text in ColorsButton.CHOICES.items()])
+
+    def is_free(self):
+        """If no question is open"""
+        return not any(isinstance(child, ModalView)
+                       for child in Window.children)
+
+    def choose_colors(self, choice):
+        theme.choose(choice)
+        self.save_colors(choice)
+
+    def recolor(self, *_):
+        """The person or the computer has changed the colors"""
+        Window.clearcolor = theme.BACK
+        if self.editor:
+            self.editor.recolor()
+
+    def save_colors(self, choice):
+        try:
+            settings.write(look=choice)
+        except OSError:
+            pass    # Then it is like the computer again next time
+
+    def start(self, problem=''):
+        """Shows the characters"""
+        if self.editor:
+            self.editor.close()
+            self.editor = None
+        self.name_of_move = None    # It was for the first character
+        self.title = 'Movent'
+        self.place.clear_widgets()
+        self.place.add_widget(Start(self.choose, problem))
+
+    def choose(self, folder):
+        """Opens a character. Returns what is wrong, or None."""
+        try:
+            editor = Editor(character.Opened(folder), self.name_of_move)
+        except (OSError, ValueError, KeyError) as error:
+            return str(error)
+        character.remember(editor.opened.path)
+        self.editor = editor
+        self.place.clear_widgets()
+        self.place.add_widget(editor)
+        Clock.schedule_once(lambda _: editor.ask_draft(), .3)
+
+
+if __name__ == '__main__':
+    EditorApp(*sys.argv[1:3]).run()

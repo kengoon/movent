@@ -1,0 +1,329 @@
+"""The fighter in the middle of the window, and what you can drag there"""
+import math
+
+from kivy.core.image import Image as Picture
+from kivy.core.window import Window
+from kivy.graphics import Color, Ellipse, Line, Quad, Rectangle
+from kivy.metrics import dp
+from kivy.properties import ObjectProperty
+
+import editing
+from widgets import Viewport, box, text_width, theme, write
+
+ORANGE, BLUE, WHITE = (1, .6, .16), (.22, .58, 1), (1, 1, 1)
+# What you can drag: name, bone, place along the bone, and what it does
+HANDLES = [
+    ('Hips: move the body', 'hip', 0, 'body'),
+    ('Waist: lean the hips', 'chest', 0, 'waist'),
+    ('Neck: bend the back', 'head', 0, 'back'),
+    ('Head', 'head', 34, 'aim')]
+for side in ('back', 'front'):
+    HANDLES += [
+        (f'{side.title()} elbow', f'lower_arm_{side}', 0, 'upper_arm'),
+        (f'{side.title()} hand', f'hand_{side}', 0, 'arm'),
+        (f'{side.title()} fist: turn it', f'hand_{side}', 18, 'aim'),
+        (f'{side.title()} knee', f'shin_{side}', 0, 'thigh'),
+        (f'{side.title()} foot', f'foot_{side}', 0, 'leg'),
+        (f'{side.title()} toes: turn the foot', f'foot_{side}', 28, 'aim')]
+SWORD = ('Sword: turn it', 'sword', 70, 'aim')
+
+
+class Stage(Viewport):
+    """Shows the fighter, and the dots that you can drag"""
+    editor = ObjectProperty()
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.hover = self.dragged = None
+        self.textures = {}  # Of the last pictures
+        self.way = 0        # How far he has gone while it plays
+        self.bind(size=self.fit)
+        Window.bind(mouse_pos=self.look)
+
+    def fit(self, *_):
+        """There is room above him for a jump. While the window opens, it has
+        no size yet."""
+        if self.editor is None:
+            return
+        self.zoom = max(min(self.height / 400, self.width / 520), .01) / (
+            self.editor.size_of_body)
+
+    def to_screen(self, x, y):
+        return super().to_screen(x + self.way, y)
+
+    def to_body(self, x, y):
+        x, y = self.to_world(x, y)
+        return x - self.way, y
+
+    def dots(self):
+        spots = self.editor.body.places(self.editor.pose)
+        for handle in HANDLES + (
+                [SWORD] if self.editor.has_sword else []):
+            _, bone, along, _ = handle
+            yield handle, self.to_screen(*editing.Body.point(
+                spots[bone], along))
+
+    def find(self, x, y):
+        """The dot under the mouse. The front side is first."""
+        if not self.collide_point(x, y) or not self.editor.document.data:
+            return None
+        near = [((x - a) ** 2 + (y - b) ** 2, -i, handle)
+                for i, (handle, (a, b)) in enumerate(self.dots())]
+        far, _, handle = min(near, key=lambda one: (one[0] // dp(4) ** 2,
+                                                    one[1]))
+        return handle if far < dp(16) ** 2 else None
+
+    def look(self, _, pos):
+        if (self.dragged or self.editor is None or self.editor.playing
+                or not self.editor.can_edit):
+            return
+        hover = self.find(*self.to_widget(*pos))
+        if hover != self.hover:
+            self.hover = hover
+            self.redraw()
+
+    def on_touch_down(self, touch):
+        if not self.collide_point(*touch.pos):
+            return False
+        moves_picture = self.editor.moves_picture
+        if touch.is_mouse_scrolling:
+            if not moves_picture:
+                return False
+            self.editor.zoom_picture(
+                1.03 if touch.button == 'scrolldown' else 1 / 1.03,
+                *self.to_body(*touch.pos))
+            return True
+        if self.editor.playing:
+            self.editor.play()
+            return True
+        if moves_picture:
+            self.editor.begin_picture()
+            touch.grab(self)
+            return True
+        if not self.editor.can_edit:
+            self.touch_area(touch)
+            return True
+        handle = self.find(*touch.pos)
+        if handle and self.editor.begin_change():
+            touch.grab(self)
+            self.dragged = self.hover = handle
+            # He doesn't jump, if you didn't hit the middle of the dot
+            dot = dict((h[0], pos) for h, pos in self.dots())[handle[0]]
+            touch.ud['off'] = dot[0] - touch.x, dot[1] - touch.y
+            self.redraw()
+        return True
+
+    def on_touch_move(self, touch):
+        if touch.grab_current is not self:
+            return False
+        if 'area' in touch.ud:
+            self.move_area(touch)
+            return True
+        if not self.dragged:
+            self.editor.move_picture(touch.dx / self.zoom,
+                                     touch.dy / self.zoom)
+            return True
+        x, y = touch.ud['off']
+        self.editor.drag(self.dragged, *self.to_body(touch.x + x, touch.y + y))
+        return True
+
+    def on_touch_up(self, touch):
+        if touch.grab_current is not self:
+            return False
+        touch.ungrab(self)
+        self.dragged = None
+        self.editor.show()
+        return True
+
+    # Touch areas
+
+    def touch_area(self, touch):
+        editor = self.editor
+        if not editor.shows_areas:
+            return
+        document = editor.document
+        spots = editor.body.places(editor.pose)
+        x, y = self.to_body(*touch.pos)
+        what, area = None, document.area(editor.area)
+        if area:
+            near = []
+            for end in 'start', 'end':
+                a, b = editing.Body.point(
+                    spots[area['bone']], area[end], area.get('y', 0))
+                near.append((math.dist((a, b), (x, y)), end))
+            if min(near)[0] * self.zoom < dp(10):
+                what = min(near)[1]
+        if not what:
+            name = document.find_area(spots, x, y, editor.seen_areas())
+            if name is None:
+                return
+            what = 'all'
+            editor.area = name
+            area = document.area(name)
+            editor.show()
+        editor.begin_area()
+        touch.grab(self)
+        self.dragged = what
+        touch.ud['area'] = what
+        touch.ud['spot'] = spots[area['bone']]
+        touch.ud['last'] = editing.Body.local(spots[area['bone']], x, y)
+
+    def move_area(self, touch):
+        editor, last = self.editor, touch.ud['last']
+        x, y = editing.Body.local(touch.ud['spot'], *self.to_body(*touch.pos))
+        touch.ud['last'] = x, y
+        if touch.ud['area'] == 'all':
+            x, y = x - last[0], y - last[1]
+        editor.document.drag_area(editor.area, touch.ud['area'], x, y)
+        editor.show()
+
+    def draw_areas(self, spots):
+        editor, document = self.editor, self.editor.document
+        hit = document.hit
+        hits = hit['with'] if hit and (
+            hit['from'] <= editor.time <= hit['to']) else None
+        for area in editor.seen_areas():
+            spot, y = spots[area['bone']], area.get('y', 0)
+            a, b = (self.to_screen(*editing.Body.point(spot, area[end], y))
+                    for end in ('start', 'end'))
+            active = not editor.can_edit and area['name'] == editor.area
+            Color(*((1, .15, .1, .75) if area['name'] == hits else
+                    (1, .85, .2, .6) if active else (.1, .6, .75, .4)))
+            r = area['radius'] * self.zoom
+            # A line with round ends. If it is one point, there is no line.
+            if math.dist(a, b) < 1:
+                Ellipse(pos=(a[0] - r, a[1] - r), size=(2 * r, 2 * r))
+            else:
+                Line(points=(*a, *b), width=r, cap='round',
+                     cap_precision=24)
+            if active and not editor.playing:
+                for x, y in (a, b):
+                    Color(.08, .08, .1)
+                    Ellipse(pos=(x - dp(6), y - dp(6)), size=(dp(12), dp(12)))
+                    Color(1, .9, .2)
+                    Ellipse(pos=(x - dp(4.5), y - dp(4.5)),
+                            size=(dp(9), dp(9)))
+
+    # Drawing
+
+    def texture(self, number):
+        """The pictures stay in the memory for a while, so it plays smoothly
+        """
+        picture = self.editor.picture
+        key = picture.name, number
+        if key not in self.textures:
+            if len(self.textures) >= 150:
+                del self.textures[next(iter(self.textures))]
+            self.textures[key] = Picture(
+                str(picture.file(number)), nocache=True).texture
+        return self.textures[key]
+
+    def draw_picture(self):
+        editor, place = self.editor, self.editor.place
+        texture = self.texture(editor.picture.number(place, editor.time))
+        x, y, w, h = editor.picture.box(place)
+        # It stays where it is when he walks away
+        x, y = self.to_screen(x - self.way, y)
+        w, h = w * self.zoom, h * self.zoom
+        if place['flip']:
+            x, w = x + w, -w
+        Color(1, 1, 1)
+        Rectangle(pos=(x, y), size=(w, h), texture=texture)
+
+    def draw_body(self, spots, color):
+        Color(*color)
+        shown = self.editor.shown()
+        for part in self.editor.body.parts:
+            if shown is not None:
+                if part['name'] not in shown:
+                    continue
+            elif part.get('hidden') and not (
+                    self.editor.has_sword and part['bone'] == 'sword'):
+                continue
+            texture = self.editor.images[part['image']]
+            w, h = part['width'] / 2, part['height'] / 2
+            points = []
+            for x, y in ((-w, -h), (w, -h), (w, h), (-w, h)):
+                points += self.to_screen(*editing.Body.point(
+                    spots[part['bone']], part['x'] + x, part['y'] + y))
+            Quad(points=points, texture=texture)
+
+    def draw_back(self):
+        editor = self.editor
+        if editor and editor.has_picture:
+            self.draw_picture()
+        self.ground_color = theme.faded(
+            theme.VIEW_GROUND, .35 if editor and editor.has_picture else 1)
+
+    def draw_world(self):
+        editor = self.editor
+        if editor is None or not editor.document or not editor.document.data:
+            return
+        body, document = editor.body, editor.document
+        strong = .82
+        if editor.has_picture:
+            strong = document.data['behind']['fighter']
+        if editor.playing:
+            self.draw_body(editor.spots, (
+                1, 1, 1, strong if editor.has_picture else 1))
+            if editor.shows_areas:
+                self.draw_areas(editor.spots)
+            return
+        if editor.can_edit and editor.ghosts and not editor.has_picture:
+            for i, alpha in editor.neighbours():
+                self.draw_body(body.places(document.poses[i]),
+                               (1, 1, 1, alpha))
+        spots = body.places(editor.pose)
+        self.draw_body(spots, (1, 1, 1, strong))
+        if editor.shows_areas:
+            self.draw_areas(spots)
+        if editor.can_edit and not editor.moves_picture:
+            self.draw_dots(spots)
+
+    def draw_dots(self, spots):
+        for bones, color in (
+                (('upper_arm_back', 'lower_arm_back', 'hand_back'), ORANGE),
+                (('thigh_back', 'shin_back', 'foot_back'), ORANGE),
+                (('hip', 'chest', 'head'), WHITE),
+                (('thigh_front', 'shin_front', 'foot_front'), BLUE),
+                (('upper_arm_front', 'lower_arm_front', 'hand_front'), BLUE)):
+            points = [n for bone in bones
+                      for n in self.to_screen(*spots[bone][:2])]
+            end = {'head': 34, 'hand': 18, 'foot': 28}[bones[-1].split('_')[0]]
+            points += self.to_screen(*editing.Body.point(
+                spots[bones[-1]], end))
+            Color(*color, .8)
+            Line(points=points, width=dp(1.3))
+        # Which side is which
+        x, y = self.x + dp(16), self.y + dp(16)
+        if self.editor.has_picture:
+            # So that you can read it on a photo
+            box(x - dp(8), y - dp(12), dp(174), dp(24),
+                theme.faded(theme.BACK, .8), 5)
+        for text, color in ('Front side', BLUE), ('Back side', ORANGE):
+            Color(*color)
+            Ellipse(pos=(x, y - dp(4)), size=(dp(8), dp(8)))
+            x += dp(14)
+            x += write(text, x, y, 12) + dp(16)
+        for handle, (x, y) in self.dots():
+            name, bone, along, what = handle
+            color = (ORANGE if bone.endswith('back') else
+                     BLUE if bone.endswith('front') or bone == 'sword'
+                     else WHITE)
+            active = handle == (self.dragged or self.hover)
+            r = dp(6 if what in ('arm', 'leg', 'body') else 4.5)
+            r *= 1.5 if active else 1
+            Color(.08, .08, .1)
+            Ellipse(pos=(x - r - dp(1.5), y - r - dp(1.5)),
+                    size=(2 * r + dp(3), 2 * r + dp(3)))
+            Color(*((1, .9, .2) if active else color))
+            Ellipse(pos=(x - r, y - r), size=(2 * r, 2 * r))
+            if active:
+                self.name_dot(name, x, y)
+
+    def name_dot(self, name, x, y):
+        """Its name next to the dot"""
+        wide = text_width(name, 12) + dp(16)
+        x = min(x + dp(16), self.right - wide - dp(8))
+        box(x, y - dp(12), wide, dp(24), theme.faded(theme.BACK, .9), 5)
+        write(name, x + dp(8), y, 12)
