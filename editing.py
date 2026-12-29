@@ -156,6 +156,33 @@ class Body:
             self.reach(pose, 'leg', side, x, y)
             self.turn(pose, f'foot_{side}', angle)
 
+    def same(self, pose, what, bone, old, new, feet=False):
+        """Something was changed from old to new. This makes the same change in
+        another pose. what: as in HANDLES, or 'shoulders', 'hips', 'travel'"""
+        def change():
+            if what == 'body':
+                for key in 'x', 'y':
+                    pose[key] += new[key] - old[key]
+            elif what == 'travel':
+                pose[what] += new[what] - old[what]
+            elif what in ('shoulders', 'hips'):
+                self.twist(pose, what, self.twist(pose, what) + self.twist(
+                    new, what) - self.twist(old, what))
+            else:
+                pose['angles'][bone] = shortest(
+                    pose['angles'][bone] + new['angles'][bone]
+                    - old['angles'][bone])
+        if what in ('arm', 'leg'):
+            # The hand or the foot goes the same way
+            (x, y, _), a, b = (self.places(one)[bone]
+                               for one in (pose, old, new))
+            self.reach(pose, what, bone.rsplit('_', 1)[1],
+                       x + b[0] - a[0], y + b[1] - a[1])
+        elif feet and what in ('body', 'waist', 'hips'):
+            self.with_feet(pose, change)
+        else:
+            change()
+
     def swap(self, pose):
         """The front side does what the back side did, and the other way
         round. Bones that are there only once, such as a sword, stay."""
@@ -475,6 +502,33 @@ class Document:
         if len(self.poses) <= (1 if self.loop else 2):
             raise ValueError('A move needs a first and a last pose')
         del self.poses[i]
+        self._keep_hit()
+
+    def delete_poses(self, numbers):
+        if 0 in numbers:
+            raise ValueError('The first pose has to stay')
+        if len(self.poses) - len(numbers) < (1 if self.loop else 2):
+            raise ValueError('A move needs a first and a last pose')
+        for i in sorted(numbers, reverse=True):
+            del self.poses[i]
+        self._keep_hit()
+
+    def set_times(self, numbers, i, time):
+        """Moves several poses together, so that pose i comes to this time.
+        They don't go past the others, and the first one stays."""
+        moving = {j for j in numbers if j}
+        if i not in moving:
+            return
+        times = [pose['time'] for pose in self.poses]
+        last = self.length - .01 if self.loop else 20
+        least = max(times[j - 1] + .01 - times[j]
+                    for j in moving if j - 1 not in moving)
+        most = min(times[j + 1] - .01 - times[j] if j + 1 < len(times)
+                   else last - times[j]
+                   for j in moving if j + 1 not in moving)
+        more = round(max(least, min(most, time - times[i])), 4)
+        for j in moving:
+            self.poses[j]['time'] = round(times[j] + more, 4)
         self._keep_hit()
 
     def set_time(self, i, time):

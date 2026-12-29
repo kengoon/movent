@@ -3,6 +3,7 @@ of Rigby2D and say when they hit.
 
     python editor.py [folder of a character] [name of a move]
 """
+import copy
 import math
 import os
 import pathlib
@@ -109,6 +110,7 @@ Blue dots are his front side, orange dots his back side.
 [b]Keys[/b]
 Space: play and stop
 Left, right: pose before, next pose
+Shift and click: choose several poses. Cmd or Ctrl with A: all. Esc: one
 Comma, period: one picture back or forward
 Delete: delete the pose
 Plus, minus or the mouse wheel: bigger, smaller. 0: everything
@@ -442,8 +444,13 @@ Builder.load_string('''
                             begin: root.begin_picture
                             on_change: root.turn('fighter', args[1])
                     Section:
-                        title: 'This pose'
+                        title: f'These {len(root.chosen)} poses' if root.chosen else 'This pose'
                         shown: root.can_edit
+                        SwitchRow:
+                            text: 'Change all poses at once'
+                            tip: 'Or click some poses in the timeline with Shift'
+                            active: root.has_all
+                            on_change: root.choose_all() if args[1] else root.choose_one()
                         ValueBar:
                             id: shoulders
                             text: 'Turn the shoulders'
@@ -722,6 +729,8 @@ Builder.load_string('''
         rows: ['Poses', 'Hit'] if root.can_edit else ['Time', 'Hit']
         span_text: 'hits'
         on_seek: root.seek(args[1])
+        chosen: root.chosen
+        on_choose: root.choose_pose(*args[1:])
         on_grab: root.document.remember()
         on_key: root.move_key(*args[1:])
         on_end: root.move_end(args[1])
@@ -762,6 +771,8 @@ class Editor(BoxLayout):
     ways = list(SPEED_NAMES)
     way_texts = SPEED_TEXTS
     leg = NumericProperty(0)    # The pose before now, or -1 after the last one
+    chosen = ListProperty()     # The numbers of the poses, if it is not one
+    has_all = BooleanProperty(False)
     has_partner = BooleanProperty(False)    # Someone who is hit
     partner_text = StringProperty()
     can_edit = BooleanProperty(True)    # False for an export from Rigby2D
@@ -802,6 +813,7 @@ class Editor(BoxLayout):
         for name in 'has_sword', 'ghosts', 'shows_areas', 'moving_picture', 'skin':
             self.fbind(name, ids.stage.redraw)
         self.partner = None
+        self.count, self.before = 0, {}
         self.measure()
         names = self.document.names()
         self.drafted = None     # The name of the work that is kept now
@@ -845,6 +857,11 @@ class Editor(BoxLayout):
 
     def neighbours(self):
         """The poses before and after this time, and how strong they are"""
+        if self.chosen:
+            now = self.document.pose_near(self.time)
+            near = sorted((abs(i - (now or 0)), i) for i in self.chosen
+                          if i != now)
+            return [(i, .13) for _, i in near[:8]]
         before = [i for i, pose in enumerate(self.document.poses)
                   if pose['time'] < self.time - .004]
         after = [i for i, pose in enumerate(self.document.poses)
@@ -859,6 +876,10 @@ class Editor(BoxLayout):
         """After every change"""
         document = self.document
         self.time = min(self.time, document.length)
+        if len(document.poses) != self.count:
+            # The numbers mean other poses now
+            self.count, self.chosen = len(document.poses), []
+        self.has_all = len(self.chosen) == self.count
         ids, pose = self.ids, self.pose
         ids.moves.items = document.names()
         ids.moves.value = document.name
@@ -957,8 +978,44 @@ class Editor(BoxLayout):
         self.stop()
         self.go(time)
 
+    def choose_pose(self, i, many):
+        """One more, or one less. many: all from here to there"""
+        self.stop()
+        now = self.document.pose_near(self.time)
+        if now is None:
+            self.go(self.document.poses[i]['time'])
+            return
+        chosen = set(self.chosen) | {now}
+        if many:
+            chosen |= set(range(min(now, i), max(now, i) + 1))
+        elif i != now:
+            chosen ^= {i}
+        self.choose_poses(chosen)
+
+    def choose_poses(self, chosen):
+        self.chosen = sorted(chosen) if len(chosen) > 1 else []
+        self.say(f'{len(self.chosen)} poses are chosen. What you change in '
+                 'one, changes in all of them. Esc: only one again.'
+                 if self.chosen else 'Only one pose is changed now.')
+        self.show()
+
+    def choose_all(self):
+        if len(self.document.poses) < 2:
+            self.say('There is only one pose.')
+            self.has_all = True     # So that the switch goes back
+            self.show()
+            return
+        self.choose_poses(range(len(self.document.poses)))
+
+    def choose_one(self):
+        if self.chosen:
+            self.choose_poses(())
+
     def move_key(self, i, time):
-        self.document.set_time(i, time)
+        if i in self.chosen:
+            self.document.set_times(self.chosen, i, time)
+        else:
+            self.document.set_time(i, time)
         self.time = self.document.poses[i]['time']
         self.show()
 
@@ -975,7 +1032,7 @@ class Editor(BoxLayout):
     def open(self, name):
         self.stop()
         self.document.open(name)
-        self.time = 0
+        self.time, self.chosen = 0, []
         count = len(self.document.poses)
         if self.can_edit:
             self.look_for_sword()
@@ -1639,31 +1696,46 @@ class Editor(BoxLayout):
         """
         self.stop()
         self.document.remember()
-        if self.document.pose_near(self.time) is None:
-            return self.add_pose(False)
+        if self.document.pose_near(self.time) is None and (
+                not self.add_pose(False)):
+            return False
+        now = self.document.pose_near(self.time)
+        self.before = {i: copy.deepcopy(self.document.poses[i])
+                       for i in {now, *self.chosen}} if self.chosen else {}
         return True
+
+    def follow(self, what, bone=None):
+        """The other chosen poses do the same. It always begins with how they
+        were before, so nothing is lost while you drag here and there."""
+        now = self.document.pose_near(self.time)
+        for i, old in self.before.items():
+            if i != now:
+                pose = copy.deepcopy(old)
+                self.body.same(pose, what, bone, self.before[now],
+                               self.pose, self.feet)
+                self.document.poses[i] = pose
 
     def drag(self, handle, x, y):
         _, bone, _, what = handle
         body, pose = self.body, self.pose
+        bone = {'waist': 'hip', 'back': 'chest'}.get(what, bone)
+        if what in ('upper_arm', 'thigh'):
+            bone = f"{what}_{bone.rsplit('_', 1)[1]}"
         if what in ('arm', 'leg'):
             body.reach(pose, what, bone.rsplit('_', 1)[1], x, y)
-        elif what in ('upper_arm', 'thigh'):
-            body.aim(pose, f"{what}_{bone.rsplit('_', 1)[1]}", x, y)
-        elif what == 'aim':
+        elif what not in ('waist', 'body'):
             body.aim(pose, bone, x, y)
-        elif what == 'back':
-            body.aim(pose, 'chest', x, y)
         else:
             def change():
                 if what == 'waist':
-                    body.aim(pose, 'hip', x, y)
+                    body.aim(pose, bone, x, y)
                 else:
                     pose['x'], pose['y'] = x, y
             if self.feet:
                 body.with_feet(pose, change)
             else:
                 change()
+        self.follow(what, bone)
         self.show()
 
     def turn(self, what, value):
@@ -1685,6 +1757,7 @@ class Editor(BoxLayout):
                 pose, lambda: self.body.twist(pose, what, value))
         else:
             self.body.twist(pose, what, value)
+        self.follow(what)
         self.show()
 
     def change(self, do, *args):
@@ -1702,7 +1775,13 @@ class Editor(BoxLayout):
 
     def add_pose(self, say=True):
         there = self.document.pose_near(self.time) is not None
+        chosen = self.chosen[:]
         done = self.change(self.document.add_pose, self.time)
+        if done and not there and chosen:
+            # It belongs to them, and those after it have other numbers now
+            new = self.document.pose_near(self.time)
+            self.chosen = sorted([new] + [i + (i >= new) for i in chosen])
+            self.show()
         if done and there and say:
             self.say('There already is a pose. Click on another time first.')
         elif done:
@@ -1713,6 +1792,10 @@ class Editor(BoxLayout):
         i = self.document.pose_near(self.time)
         if i is None:
             self.say('Click on a pose in the timeline first.', bad=True)
+        elif self.chosen:
+            count = len(self.chosen)
+            if self.change(self.document.delete_poses, self.chosen[:]):
+                self.say(f'{count} poses are deleted. Undo brings them back.')
         elif self.change(self.document.delete_pose, i):
             self.say('The pose is deleted. Undo brings it back.')
 
@@ -1736,8 +1819,11 @@ class Editor(BoxLayout):
 
     def swap_pose(self):
         if self.begin_change():
-            self.document.swap_pose(self.document.pose_near(self.time))
-            self.say('Front and back are swapped in this pose.')
+            for i in self.chosen or [self.document.pose_near(self.time)]:
+                self.document.swap_pose(i)
+            self.say(f'Front and back are swapped in {len(self.chosen)} poses.'
+                     if self.chosen else
+                     'Front and back are swapped in this pose.')
             self.show()
 
     def swap_move(self):
@@ -1752,7 +1838,11 @@ class Editor(BoxLayout):
         self.say(text)
 
     def set_way(self, name):
-        if self.change(self.document.set_way, self.leg, SPEED_NAMES[name]):
+        def do():
+            for i in {self.leg, *self.chosen} & set(
+                    range(len(self.document.legs()))):
+                self.document.set_way(i, SPEED_NAMES[name])
+        if self.change(do):
             self.say(f'{name}: {SPEED_TEXTS[name]}')
 
     def set_loop(self, loop):
@@ -1798,6 +1888,8 @@ class Editor(BoxLayout):
         """To this time, or to a pose that is very close"""
         i = self.document.pose_near(time, self.ids.timeline.near)
         self.time = time if i is None else self.document.poses[i]['time']
+        if i is not None and i not in self.chosen:
+            self.chosen = []
         self.show()
 
     def next_pose(self, way):
@@ -1890,6 +1982,9 @@ class Editor(BoxLayout):
         if self.ids.length.focus:
             return False
         letter = chr(key) if 0 < key < 128 else ''
+        if key == 27:
+            self.choose_one()
+            return True
         view = {'+': self.zoom_in, '=': self.zoom_in, '-': self.zoom_out,
                 '0': self.zoom_all}.get(text if text in ('+', '-') else letter)
         if view or key in (269, 270):       # Also those next to the numbers
@@ -1898,8 +1993,8 @@ class Editor(BoxLayout):
         if 'meta' in modifiers or 'ctrl' in modifiers:
             do = {'z': self.redo if 'shift' in modifiers else self.undo,
                   'y': self.redo, 's': self.save, 'c': self.copy_pose,
-                  'v': self.paste_pose}.get(letter)
-            if not self.can_edit and letter in 'cv':
+                  'v': self.paste_pose, 'a': self.choose_all}.get(letter)
+            if not self.can_edit and letter in 'cva':
                 do = None
         elif not self.can_edit:
             do = {44: lambda: self.step_picture(-1), 32: self.play,
@@ -2043,7 +2138,8 @@ class EditorApp(App):
                 LINE,
                 item('Copy Pose', 'copy_pose', 'c', when=own),
                 item('Paste Pose', 'paste_pose', 'v', when=lambda editor:
-                     editor.can_edit and editor.clipboard is not None)],
+                     editor.can_edit and editor.clipboard is not None),
+                item('Choose All Poses', 'choose_all', 'a', when=own)],
             'Move': [
                 item(lambda: 'Stop' if self.editor and self.editor.playing
                      else 'Play', 'play'),

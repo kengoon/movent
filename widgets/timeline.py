@@ -1,4 +1,5 @@
 """A timeline with keys, as in Blender."""
+from kivy.core.window import Window
 from kivy.graphics import Color, Line, Quad, Rectangle
 from kivy.metrics import dp
 from kivy.properties import (
@@ -17,6 +18,7 @@ class Timeline(Drawn):
     keys: times that are drawn as diamonds. They can be dragged.
     links: a text for each key. If it isn't empty, the way from this key to the
     next one is colored, and the text is written on it.
+    chosen: the numbers of the keys that belong together now
     span: two times, drawn as a colored bar with the text **span_text**. Both
     ends can be dragged.
     end_moves: if the end of the time can be dragged, too
@@ -24,6 +26,8 @@ class Timeline(Drawn):
     It only tells what somebody wants, and changes nothing itself:
 
     on_seek(time): somebody clicked on a time, or on a key
+    on_choose(i, many): a key was clicked with Cmd or Ctrl, or with Shift. Then
+    many is True, and it means all keys until this one.
     on_grab(): something is dragged now. Remember the old state for undo.
     on_key(i, time), on_end(time), on_span(which, time): it is dragged there.
     which is 0 or 1.
@@ -33,16 +37,17 @@ class Timeline(Drawn):
     length = NumericProperty(1)
     keys = ListProperty()
     links = ListProperty()
+    chosen = ListProperty()
     span = ListProperty()
     span_text = StringProperty()
     end_moves = BooleanProperty(False)
     rows = ListProperty(['Keys', 'Range'])
-    redraw_on = ('time', 'length', 'keys', 'links', 'span', 'span_text',
-                 'end_moves', 'rows', 'seen')
+    redraw_on = ('time', 'length', 'keys', 'links', 'chosen', 'span',
+                 'span_text', 'end_moves', 'rows', 'seen')
     seen = NumericProperty(1)       # So many seconds fit in
     dragged = None
-    __events__ = ('on_seek', 'on_grab', 'on_key', 'on_end', 'on_span',
-                  'on_drop')
+    __events__ = ('on_seek', 'on_choose', 'on_grab', 'on_key', 'on_end',
+                  'on_span', 'on_drop')
 
     LABELS, RULER, ROW = 76, 24, 30
 
@@ -52,6 +57,9 @@ class Timeline(Drawn):
             self.seen = max(self.length * 1.08, .05)
 
     def on_seek(self, time):
+        pass
+
+    def on_choose(self, i, many):
         pass
 
     def on_grab(self):
@@ -107,8 +115,13 @@ class Timeline(Drawn):
             return False
         if self.disabled:
             return True
+        what = self.find(*touch.pos)
+        held = set(Window.modifiers)
+        if what and what[0] == 'key' and held & {'shift', 'ctrl', 'meta'}:
+            self.dispatch('on_choose', what[1], 'shift' in held)
+            return True
         touch.grab(self)
-        what = touch.ud['what'] = self.find(*touch.pos)
+        touch.ud['what'] = what
         touch.ud['moved'] = False
         if what is None:
             self.dispatch('on_seek', min(self.time_at(touch.x), self.length))
@@ -189,13 +202,14 @@ class Timeline(Drawn):
                 write(text, (a + b) / 2, middle, 11, theme.ON_ACCENT, 'center')
         if self.end_moves:
             box(end - dp(2.5), middle - dp(10), dp(5), dp(20), theme.GOOD, 2)
-        chosen = [i for i, key in enumerate(self.keys)
-                  if abs(key - self.time) < .004]
+        now = [i for i, key in enumerate(self.keys)
+               if abs(key - self.time) < .004]
+        yellow = {*now, *self.chosen}
         for i, key in enumerate(self.keys):
-            r = dp(7 if i in chosen else 5.5)
+            r = dp(7 if i in now else 5.5)
             line = self.x_of(key)
             for size, color in ((r + dp(1.5), theme.BACK),
-                                (r, theme.WARNING if i in chosen
+                                (r, theme.WARNING if i in yellow
                                  else theme.TEXT)):
                 Color(*color)
                 Quad(points=(line - size, middle, line, middle - size,
