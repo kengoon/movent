@@ -54,9 +54,27 @@ jobs:
           python setup.py build_ext --inplace
 
       - name: Run the tests
-        if: runner.os != 'Linux'
-        run: python -m pytest tests
+        shell: bash
+        run: |
+          set -o pipefail
+          screen=''
+          if [ "$RUNNER_OS" = Linux ]; then
+            screen="xvfb-run -a -s '-screen 0 1600x1200x24'"
+          fi
+          eval "$screen python -m pytest tests --tb=short" 2>&1 | tee tests.txt
 
-      - name: Run the tests on Linux
-        if: runner.os == 'Linux'
-        run: xvfb-run -a -s '-screen 0 1600x1200x24' python -m pytest tests
+      # So you see what is wrong on the first page of the run
+      - name: Show what failed
+        if: failure()
+        shell: bash
+        run: |
+          python - <<'END'
+          import pathlib
+          file = pathlib.Path('tests.txt')
+          text = file.read_text('utf-8', 'replace') if file.exists() else ''
+          lines = [line for line in text.splitlines() if line.strip()
+                   and '[INFO' not in line]
+          for part in lines[-160:-80], lines[-80:]:
+              print('::error::' + '%0A'.join(
+                  line[:160].replace('%', '%25') for line in part))
+          END
