@@ -80,7 +80,10 @@ jobs:
           text = file.read_text('utf-8', 'replace') if file.exists() else ''
           lines = [line for line in text.splitlines() if line.strip()
                    and '[INFO' not in line]
-          for part in lines[-160:-80], lines[-80:]:
+          # The last ones are kept, in case it stopped in the middle
+          lines = [line for line in lines[:-3] if ' PASSED ' not in line
+                   and ' SKIPPED ' not in line] + lines[-3:]
+          for part in lines[-90:-60], lines[-60:-30], lines[-30:]:
               print('::error::' + '%0A'.join(
                   line[:160].replace('%', '%25') for line in part))
           END
