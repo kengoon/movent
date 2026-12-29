@@ -45,6 +45,23 @@ Your game doesn't have to know about this. Movent writes a few more poses into t
 
 Which part of the body hits, and how hard. It has [a page of its own](../the-hit/).
 
+## Someone to hit
+
+Another fighter stands in front of her, so you see if the move reaches. The page [The hit](../the-hit/#does-it-reach) shows
+how to use it.
+
+![Another fighter, who is too far away](partner_far.webp)
+
+| Setting | What it does |
+|---|---|
+| **Show another fighter** | Turns it on and off. |
+| **How far away** | The distance between the two. You can also drag the other fighter with the mouse. |
+| **Their move** | What the other fighter does, for example `stand`, `walk` or `block`. |
+| **When hit** | The move that the other fighter plays when it hits. If you have a move whose name begins with `hit`, it takes that one. |
+| **What counts** | Where a hit counts. **Head and body** leaves out the arms and legs. **Everywhere** takes all. Or choose only one, such as the head. |
+
+It is only for looking. Nothing of it is saved into your move.
+
 ## The whole move
 
 | Setting | What it does |

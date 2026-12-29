@@ -21,6 +21,7 @@ They open small windows for a moment. Your settings and your drafts are not touc
 | `rigby2d.py`, `rig.py` | Read an export of Rigby2D |
 | `extras.py` | Hits and touch areas for an export |
 | `send.py` | Sends a move or a whole character into a game |
+| `partner.py` | The other fighter, and if a move reaches |
 | `behind.py` | Photos and videos |
 | `drafts.py`, `settings.py` | Keep your work and your settings |
 | `kick.py`, `splash.py` | The fighter of the start and the icon, and her kick |

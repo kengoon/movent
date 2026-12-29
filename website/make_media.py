@@ -396,6 +396,46 @@ def ways():
 
 
 @scene
+def partner():
+    """Someone to hit: too far away, and then close enough"""
+    def story(studio, editor):
+        shot, stage = studio.camera.picture, editor.ids.stage
+        editor.go(.31)
+        editor.has_partner = True
+        editor.set_far(250)
+        yield from wait(.5)
+        shot('partner_far')
+
+        def steps():
+            yield from studio.play(1.6)
+            editor.stop()
+            mouse = studio.mouse
+            x, y = stage.to_window(*stage.beside(250, 190))
+            yield from mouse.go(x, y, .6)
+            mouse.down = True
+            stage.dragged = 'partner'
+            for _ in mouse.go(x - 45 * stage.zoom, y, 1):
+                editor.set_far(250 + (mouse.x - x) / stage.zoom)
+                yield
+            mouse.down = False
+            stage.dragged = None
+            stage.fit()
+            mouse.draw()
+            editor.show()
+            yield from wait(.6)
+            mouse.hide()
+            yield from studio.play(3.4)
+            editor.stop()
+        studio.camera.begin('partner')
+        yield from studio.film(steps())
+        studio.camera.end()
+        editor.go(.31)
+        yield from wait(.4)
+        shot('partner')
+    Studio('fighter_game').record(story)
+
+
+@scene
 def rigby():
     """A character from Rigby2D"""
     def story(studio, editor):

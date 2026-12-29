@@ -62,7 +62,17 @@ Now the same pose is there twice. Between them, the fist stands still.
 2. Choose **Back hand** next to **Hits with**, and **Very hard**.
 3. Drag the ends of the red part, so that it goes from about **0.32** to **0.42**.
 
-## Step 7: Watch it at normal speed
+## Step 7: Does it reach?
+
+1. On the right, under **Someone to hit**, turn on **Show another fighter**.
+2. Read the line at the top. It says **Hits** or **Misses**.
+3. Drag the other fighter closer or further away, until you know how far she can reach.
+
+![Too far away. Then the other fighter is dragged closer, and it hits](partner.mp4)
+
+The video shows a kick, but it is the same with your punch.
+
+## Step 8: Watch it at normal speed
 
 Click **Normal**, and press the **space bar**. Then try this:
 

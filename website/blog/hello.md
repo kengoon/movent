@@ -26,7 +26,7 @@ the [demos](../../demos/), you can drag her arms and legs yourself.
 
 ## What is missing
 
-Quite a lot. The [roadmap](../../roadmap/) has a list. The first point is a second fighter, so you see if a kick really reaches the head.
+Quite a lot. The [roadmap](../../roadmap/) has a list. The first point is a zoom, for small things such as a hand on the sword.
 
 Movent was made on a Mac. On Windows and Linux, only its tests have run so far. If you use one of them, please
 [tell me](https://github.com/kengoon/movent/issues) how it goes.
