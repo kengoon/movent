@@ -19,6 +19,32 @@ Time goes from left to right, in seconds. The blue line is **now**.
     Drag two diamonds closer together. The way between them gets faster. A kick is strong when the foot needs
     only a short time from the knee to the target.
 
+## Change several poses at once
+
+Is she too high during the whole kick? You don't have to change every pose. Choose some of them, and change one:
+
+![Four poses are chosen, and the hips go lower in all of them](several.mp4)
+
+1. Click the first diamond.
+2. Hold <kbd>Shift</kbd>, and click the last one. All diamonds between them get yellow.
+3. Drag a dot. The same happens in all yellow poses.
+4. Press <kbd>Esc</kbd> when you are done. Now it is only one pose again.
+
+| What you do | What is chosen |
+|---|---|
+| <kbd>Shift</kbd> and click a diamond | All from this pose to that one |
+| <kbd>Cmd</kbd> or <kbd>Ctrl</kbd>, and click a diamond | One more, or one less |
+| <kbd>Cmd</kbd> or <kbd>Ctrl</kbd> and <kbd>A</kbd>, or the switch **Change all poses at once** on the right | All poses |
+| <kbd>Esc</kbd>, or click a white diamond | Only one |
+
+**The poses don't become the same.** They only get the same change. If you put the hips a bit lower, they go a bit lower in every
+yellow pose.
+
+It also works with the sliders under **This pose**, with **Swap front and back**, with the way to the next pose, and with the bin.
+If you drag a yellow diamond, all yellow ones move in time. **Undo** takes everything back in one step.
+
+Leave out the first and the last pose if the move begins and ends the way she stands. Then it still fits to `stand` in your game.
+
 ## The blue line between two poses
 
 It means that she doesn't go there with an even speed. The word on it says how, for example **Explode**. You choose it on the right,

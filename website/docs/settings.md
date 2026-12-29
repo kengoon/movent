@@ -11,6 +11,7 @@ Numbers on a blue bar can be dragged to the left and to the right.
 
 | Setting | What it does |
 |---|---|
+| **Change all poses at once** | What you change now, changes in every pose. You can also [choose only some of them](../timeline/#change-several-poses-at-once). |
 | **Turn the shoulders** | Turns her shoulders towards you or away from you. A punch looks strong when the shoulders turn with it. |
 | **Turn the hips** | The same for her hips. Use it for kicks. |
 | **Goes forward** | How fast she goes forward in the game, in pixels in one second. 0 means that she stays on her place. For a walk, it is about 200. |

@@ -26,7 +26,7 @@ the [demos](../../demos/), you can drag her arms and legs yourself.
 
 ## What is missing
 
-Quite a lot. The [roadmap](../../roadmap/) has a list. The first point is to change several poses at once.
+Quite a lot. The [roadmap](../../roadmap/) has a list. The first point is to place touch areas for the fighter of your own game.
 
 Movent was made on a Mac. On Windows and Linux, only its tests have run so far. If you use one of them, please
 [tell me](https://github.com/kengoon/movent/issues) how it goes.

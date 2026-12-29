@@ -499,6 +499,35 @@ def zoom():
 
 
 @scene
+def several():
+    """Four poses are chosen, and the hips go lower in all of them"""
+    def story(studio, editor):
+        line, shot = editor.ids.timeline, studio.camera.picture
+        times = [pose['time'] for pose in editor.document.poses]
+
+        def steps():
+            yield from studio.seek(times[2])
+            yield from studio.mouse.go(
+                *line.to_window(line.x_of(times[5]), line.row(0)), .7)
+            studio.mouse.down = True
+            editor.choose_pose(5, True)
+            yield from wait(.3)
+            studio.mouse.down = False
+            yield from wait(1)
+            yield from studio.drag('Hips', -6, -26, 1.4)
+            yield from wait(.8)
+            shot('several')
+            studio.mouse.hide()
+            yield from studio.play(2.6)
+            editor.stop()
+        yield from wait(.3)
+        studio.camera.begin('several')
+        yield from studio.film(steps())
+        studio.camera.end()
+    Studio('fighter_game').record(story)
+
+
+@scene
 def rigby():
     """A character from Rigby2D"""
     def story(studio, editor):

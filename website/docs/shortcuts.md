@@ -23,6 +23,9 @@ Use <kbd>Cmd</kbd> on a Mac, and <kbd>Ctrl</kbd> on Windows and Linux.
 |---|---|
 | <kbd>Left</kbd> and <kbd>Right</kbd> | The pose before, and the next pose |
 | <kbd>Delete</kbd> | Delete this pose |
+| <kbd>Shift</kbd> and click a diamond | Choose several poses |
+| <kbd>Cmd</kbd> + <kbd>A</kbd> | Choose all poses |
+| <kbd>Esc</kbd> | Only one pose again |
 | <kbd>Cmd</kbd> + <kbd>C</kbd> | Copy this pose |
 | <kbd>Cmd</kbd> + <kbd>V</kbd> | Paste the pose |
 
