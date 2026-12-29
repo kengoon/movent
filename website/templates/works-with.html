@@ -4,7 +4,7 @@
 <section class="part first"><div class="wrap">
   <h2>Game engine</h2><p class="lead">This plays the moves.</p>
   <div class="grid">
-    <div class="card"><span class="sign">K</span><h3>KivEnt</h3><p>The game engine for Kivy, in Python with fast Cython parts. Movent brings a bone system for it: it blends moves, moves loose hair and belts, and finds out what touches what.</p>
+    <div class="card"><a class="maker" href="https://github.com/kivy/kivent"><img src="{{ root }}static/logos/kivent.png" width="932" height="264" alt="KivEnt"></a><h3>KivEnt</h3><p>The game engine for Kivy, in Python with fast Cython parts. Movent brings a bone system for it: it blends moves, moves loose hair and belts, and finds out what touches what.</p>
     <a class="go" href="{{ root }}docs/in-your-game/">Use it in your game</a><a class="go" href="https://github.com/kivy/kivent">KivEnt on GitHub</a></div>
     <div class="card"><h3>Is it already in KivEnt?</h3><p>Not yet. There is a <a href="https://github.com/kivy/kivent/pull/343">pull request</a> to add the bone system to KivEnt. Until then, you copy the folder <code>kivent_skeleton</code> from Movent into your game.</p></div>
   </div>
@@ -12,7 +12,7 @@
 <section class="part deep"><div class="wrap">
   <h2>Rig editors</h2><p class="lead">In a rig editor, you put pictures on bones. This is where your own characters come from.</p>
   <div class="grid">
-    <div class="card"><span class="sign">R</span><h3>Rigby2D</h3><p>Movent opens its export (<b>File &gt; Export &gt; JSON + atlas</b>): bones, pictures, clothes, IK and moves. You add the hits and the touch areas.</p>
+    <div class="card"><a class="maker" href="https://rigby2d.com"><img src="{{ root }}static/logos/rigby2d.svg" alt="Rigby2D"></a><h3>Rigby2D</h3><p>Movent opens its export (<b>File &gt; Export &gt; JSON + atlas</b>): bones, pictures, clothes, IK and moves. You add the hits and the touch areas.</p>
     <a class="go" href="{{ root }}tutorials/from-rigby2d-to-your-game/">From Rigby2D to your game</a><a class="go" href="{{ root }}docs/what-works/">What works, and what doesn't</a></div>
     <div class="card"><h3>Other rig editors</h3><p>Movent can't open them yet. Do you use another one? <a href="{{ repo }}/issues">Tell me which one</a>, and add a small export.</p></div>
   </div>
@@ -24,5 +24,6 @@
   <tr><td>Windows, Linux</td><td>GitHub installs Movent there and runs its tests after every change of the code. Nobody has used it there for real work yet, so please <a href="{{ repo }}/issues">tell me how it goes</a>.</td></tr>
   <tr><td>Phones</td><td>Movent itself is for computers. Your game can still run on a phone.</td></tr>
   </tbody></table></div>
+  <p class="legal">The Rigby2D name and logo are trademarks of the Rigby2D project. The KivEnt logo belongs to the KivEnt project. They are here to show what Movent works with, and neither project has made or approved Movent.</p>
 </div></section>
 {% endblock %}

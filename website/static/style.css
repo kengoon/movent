@@ -119,6 +119,12 @@ a.card:hover { transform: translateY(-3px); border-color: var(--sun); color: var
 .end .buttons { justify-content: center; }
 .end .lead { margin-inline: auto; }
 
+/* The logos are made for dark backgrounds, also when the page is light */
+.maker { display: grid; place-items: center; height: 150px; padding: 34px; border-radius: 12px; background: #000; border: 1px solid var(--line); }
+.maker img[src$="kivent.png"] { height: 88px; }
+.maker img { height: 58px; width: auto; max-width: 100%; object-fit: contain; }
+.legal { color: var(--faint); font-size: 14px; max-width: 72ch; margin: 28px 0 0; }
+
 /* A page with a title */
 .page-head { padding: 76px 0 34px; }
 .page-head h1 { font-size: clamp(38px, 5vw, 58px); margin: 0 0 14px; font-weight: 800; letter-spacing: -.03em; }
