@@ -39,6 +39,15 @@ See how long the fist goes up, and how quickly it comes down.
 
 ![A straight punch](move_cross.webp)
 
+Now let it burst out:
+
+1. Click the diamond at **0.25**. The way to the punch begins there.
+2. On the right, under **The way to the next pose**, click **Explode**.
+
+She waits a tiny moment longer, and then the fist is much faster. In the timeline, the way gets blue.
+
+![First even, and then with Explode](ways.mp4)
+
 ## Step 5: Hold
 
 1. Stay on this diamond, and click the button with the **two sheets** above the timeline. That copies the pose.
@@ -68,5 +77,6 @@ Click **Save** when you like it.
 ## Remember
 
 - **Slow before, fast during the hit.** Close diamonds are fast, and diamonds that are far away from each other are slow.
+- **Explode is for the way to the hit.** Everywhere else, Even is often better.
 - **The whole body hits.** Hips first, then shoulders, then the hand.
 - **Hold it for a moment.** Without this, nobody sees the hit.

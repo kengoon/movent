@@ -26,8 +26,7 @@ the [demos](../../demos/), you can drag her arms and legs yourself.
 
 ## What is missing
 
-Quite a lot. The [roadmap](../../roadmap/) has a list. The first point is the speed between two poses, so a kick can start slowly and then
-explode.
+Quite a lot. The [roadmap](../../roadmap/) has a list. The first point is a second fighter, so you see if a kick really reaches the head.
 
 Movent was made on a Mac. On Windows and Linux, only its tests have run so far. If you use one of them, please
 [tell me](https://github.com/kengoon/movent/issues) how it goes.

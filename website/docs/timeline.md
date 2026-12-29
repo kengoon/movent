@@ -19,6 +19,11 @@ Time goes from left to right, in seconds. The blue line is **now**.
     Drag two diamonds closer together. The way between them gets faster. A kick is strong when the foot needs
     only a short time from the knee to the target.
 
+## The blue line between two poses
+
+It means that she doesn't go there with an even speed. The word on it says how, for example **Explode**. You choose it on the right,
+under [The way to the next pose](../settings/#the-way-to-the-next-pose).
+
 ## The buttons above it
 
 | Button | What it does |

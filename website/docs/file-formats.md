@@ -34,6 +34,13 @@ All files are JSON. You can open them in every text editor.
 In a pose, `x` and `y` are the place of the first bone, the hips. `angles` says how far each bone is turned away from its
 normal place. If a bone isn't there, it isn't turned.
 
+Two names are only for Movent. Your game can ignore them:
+
+| Name | What it means |
+|---|---|
+| `way` | How she goes to the next pose: `slow_start`, `slow_end` or `explode` |
+| `between` | `true` for a pose that Movent has made because of a `way`. Movent hides it, and makes it again when you save. So don't change it by hand. |
+
 ## The bones
 
 `assets/fighter.json` has three lists: `bones`, `parts` and `areas`.

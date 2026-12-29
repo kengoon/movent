@@ -16,6 +16,31 @@ Numbers on a blue bar can be dragged to the left and to the right.
 | **Goes forward** | How fast she goes forward in the game, in pixels in one second. 0 means that she stays on her place. For a walk, it is about 200. |
 | **Feet stay on their place** | Keeps her feet on the ground when you drag her hips. Turn it off for a jump. |
 
+## The way to the next pose
+
+How fast she goes from this pose to the next one. Both poses stay as they are. Only the way between them changes.
+
+![First even, and then with Explode](ways.mp4)
+
+| Choice | What it does | Good for |
+|---|---|---|
+| **Even** | The same speed all the way. A new move starts like this. | Walking, breathing |
+| **Slow start** | Slow first, then faster | Lifting a leg, or falling |
+| **Slow end** | Fast first, then slower | Coming back after a punch |
+| **Explode** | Almost still, and then very fast | A kick or a punch |
+
+It belongs to the pose where the way **begins**. For a kick, click the pose with the lifted knee, and not the one with the
+stretched leg.
+
+In the timeline, the way gets a blue line with its name on it:
+
+![The timeline with the word Explode between two poses](part_ways.webp)
+
+You can't choose anything on the last pose, because nothing comes after it. If the move starts again at the end, the last way
+goes back to the first pose.
+
+Your game doesn't have to know about this. Movent writes a few more poses into the file when you save.
+
 ## The hit
 
 Which part of the body hits, and how hard. It has [a page of its own](../the-hit/).

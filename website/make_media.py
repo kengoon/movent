@@ -168,7 +168,9 @@ class Studio:
         import editor
         from kivy.clock import Clock
         from splash import KickSplash
-        from widgets import Splash
+        from widgets import Splash, Tip
+        # Your own mouse could be above a button
+        Tip.soon = lambda *_: None
         Splash.volume, KickSplash.sounds = 0, {}
         self.camera, self.mouse = Camera(), Mouse()
         self.app = editor.EditorApp(folder and self.home / folder, name)
@@ -347,6 +349,49 @@ def parts():
         editor.ask_delete()
         yield from wait(.6)
         shot('ask_delete')
+    Studio('fighter_game').record(story)
+
+
+@scene
+def ways():
+    """The same kick, first even, and then with Explode"""
+    def story(studio, editor):
+        shot, ids = studio.camera.picture, editor.ids
+        kick = json.loads((studio.home / 'fighter_game/moves/kick.json'
+                           ).read_text())['poses']
+        near = [min(kick, key=lambda pose: abs(pose['time'] - time))
+                for time in (0, .18, .32)]
+        editor.document.new('my_kick')
+        editor.document.data['poses'] = [
+            {'time': time} | editor.body.full(pose) for time, pose in zip(
+                (0, .3, .6, .7, 1.1), (*near, near[2], near[0]))]
+        editor.document.set_hit('foot_back', 1, .6)
+        editor.say('my_kick is open. Drag the dots.')
+        editor.go(.3)
+        yield from wait(.4)
+
+        def steps():
+            yield from studio.play(3.2)
+            editor.stop()
+            yield from studio.seek(.3)
+            x, y = ids.way.to_window(ids.way.x + ids.way.width * .88,
+                                     ids.way.center_y)
+            yield from studio.mouse.go(x, y, .6)
+            editor.set_way('Explode')
+            yield from wait(1)
+            studio.mouse.hide()
+            yield from studio.play(3.2)
+            editor.stop()
+        studio.camera.begin('ways')
+        yield from studio.film(steps())
+        studio.camera.end()
+        yield from wait(.3)
+        shot('ways')
+        from kivy.core.window import Window
+        w, h = Window.size
+        line = ids.timeline
+        shot('part_ways', (0, 1 - (line.y + line.height) / h, 1,
+                           1 - line.y / h))
     Studio('fighter_game').record(story)
 
 
