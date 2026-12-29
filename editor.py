@@ -50,8 +50,8 @@ import editing
 import send
 import settings
 import partner
+from areas import label, usual
 from asking import Finder
-from extras import label
 from splash import KickSplash
 from stage import Stage     # Used in the kv
 from widgets import (
@@ -106,6 +106,7 @@ HELP_GAME = """\
 8. Click [b]Save[/b], and start the game again.
 
 Blue dots are his front side, orange dots his back side.
+Turn on [b]Touch areas[/b] on the left to say where he can be hit.
 
 [b]Keys[/b]
 Space: play and stop
@@ -275,24 +276,33 @@ Builder.load_string('''
                 height: dp(38)
                 padding: dp(12), dp(5), dp(8), dp(5)
                 spacing: dp(2)
-                Caption:
+                SwitchRow:
                     text: 'Touch areas'
-                    bold: True
-                    tone: 'TEXT'
-                    font_size: '13sp'
+                    tip: 'Show and change where he can be hit'
+                    active: root.shows_areas
+                    on_change: root.shows_areas = args[1]
                 FlatButton:
                     icon: 'trash'
                     kind: 'quiet'
+                    width: self.fit if root.shows_areas else 0
+                    opacity: 1 if root.shows_areas else 0
+                    disabled: not root.shows_areas
                     tip: 'Delete the chosen touch area'
                     on_release: root.delete_area()
                 FlatButton:
                     icon: 'plus'
                     kind: 'quiet'
+                    width: self.fit if root.shows_areas else 0
+                    opacity: 1 if root.shows_areas else 0
+                    disabled: not root.shows_areas
                     tip: 'Make a new touch area'
                     on_release: root.ask_area()
             ItemList:
                 id: areas
-                size_hint_y: .8
+                size_hint_y: .8 if root.shows_areas else None
+                height: dp(100) if root.shows_areas else 0
+                opacity: 1 if root.shows_areas else 0
+                disabled: not root.shows_areas
                 icon: 'target'
                 on_change: root.select_area(args[1])
         BoxLayout:
@@ -446,7 +456,7 @@ Builder.load_string('''
                             on_change: root.turn('fighter', args[1])
                     Section:
                         title: f'These {len(root.chosen)} poses' if root.chosen else 'This pose'
-                        shown: root.can_edit
+                        shown: root.has_dots
                         SwitchRow:
                             text: 'Change all poses at once'
                             tip: 'Or click some poses in the timeline with Shift'
@@ -488,7 +498,7 @@ Builder.load_string('''
                             on_release: root.swap_pose()
                     Section:
                         title: 'The way to the next pose'
-                        shown: root.can_edit
+                        shown: root.has_dots
                         Choice:
                             id: way
                             options: root.ways
@@ -519,7 +529,7 @@ Builder.load_string('''
                             text: 'Go to the moment when it hits, and choose the hand or the foot.' if limb.value == 'Nothing' else 'It hits in the red part of the timeline. Drag its two ends.'
                     Section:
                         title: 'Touch area: ' + root.area_label
-                        shown: not root.can_edit and bool(root.area)
+                        shown: root.shows_areas and bool(root.area)
                         Words:
                             text: f'It is on the bone {root.area_bone}. Drag its two dots to make it longer, or its middle to move it.'
                         ValueBar:
@@ -529,6 +539,16 @@ Builder.load_string('''
                             max: 80
                             begin: root.begin_area
                             on_change: root.turn('radius', args[1])
+                    Section:
+                        title: 'Touch areas'
+                        shown: root.shows_areas and not root.area
+                        Words:
+                            text: 'There are none yet, so nothing can hit him.'
+                        FlatButton:
+                            text: 'Make the first ones'
+                            icon: 'target'
+                            size_hint_x: 1
+                            on_release: root.first_areas()
                     Section:
                         title: 'Someone to hit'
                         SwitchRow:
@@ -609,10 +629,7 @@ Builder.load_string('''
                             on_release: root.swap_move()
                     Section:
                         title: 'Show'
-                        SwitchRow:
-                            text: 'The touch areas'
-                            active: root.shows_areas
-                            on_change: root.shows_areas = args[1]
+                        shown: root.can_edit
                         BoxLayout:
                             orientation: 'vertical'
                             size_hint_y: None
@@ -759,7 +776,8 @@ class Editor(BoxLayout):
     can_hold = BooleanProperty(False)       # If he has a bone for the sword
     has_sword = BooleanProperty(False)
     ghosts = BooleanProperty(True)      # The poses before and after
-    shows_areas = BooleanProperty(False)
+    shows_areas = BooleanProperty(False)    # Then they can be dragged
+    has_dots = BooleanProperty(True)        # You drag the pose
     moving_picture = BooleanProperty(False)
     skins = ListProperty(['default'])
     has_picture = BooleanProperty(False)
@@ -803,16 +821,17 @@ class Editor(BoxLayout):
             'sword' in self.body.bones), **kwargs)
         self.limbs = list(self.limb_names())
         self.shows_areas = not can_edit
+        self.look_for_dots()
         # What this kind of character doesn't need
         ids = self.ids
-        for unused in ([ids.send_button, ids.area_title, ids.areas]
-                       if can_edit else [
+        for unused in ([ids.send_button] if can_edit else [
                            ids.rename_button, ids.delete_button,
                            ids.copy_button, ids.new_button]):
             unused = unused.__self__
             unused.parent.remove_widget(unused)
         for name in 'has_sword', 'ghosts', 'shows_areas', 'moving_picture', 'skin':
             self.fbind(name, ids.stage.redraw)
+        self.fbind('shows_areas', self.look_for_dots)
         self.partner = None
         self.count, self.before = 0, {}
         self.measure()
@@ -827,6 +846,16 @@ class Editor(BoxLayout):
                     on_drop_file=self.dropped)
         Clock.schedule_interval(self.tick, 0)
         Clock.schedule_interval(self.keep_draft, 1)
+
+    def look_for_dots(self, *_):
+        """You drag the pose or the touch areas, but never both"""
+        self.has_dots = self.can_edit and not self.shows_areas
+        if self.can_edit and self.document.data:
+            self.stop()
+            self.ids.stage.hover = None
+            self.say('Drag a touch area. They are the same in all moves.'
+                     if self.shows_areas else 'Drag the dots.')
+            self.show()
 
     @property
     def pose(self):
@@ -854,7 +883,7 @@ class Editor(BoxLayout):
                 seen.add(part['bone'])
         return [area for area in self.document.areas
                 if area['bone'] in seen or area['bone'] not in carry
-                or not self.can_edit and area['name'] == self.area]
+                or area['name'] == self.area]
 
     def neighbours(self):
         """The poses before and after this time, and how strong they are"""
@@ -895,8 +924,7 @@ class Editor(BoxLayout):
             way = None if leg is None else document.way(leg)
             ids.way.value = next(name for name, one in SPEED_NAMES.items()
                                  if one == way)
-        else:
-            self.show_area()
+        self.show_area()
         hit = document.hit
         limb = hit['with'] if hit else None
         ids.limb.value = next((text for text, one in self.limb_names().items()
@@ -1163,10 +1191,16 @@ class Editor(BoxLayout):
                 self.show()
         self.ask(['Save', "Don't save", 'Go back'], done,
                  title='Not saved yet',
-                 text=f'You changed {self.document.name}. '
-                          'Do you want to save it?' if self.can_edit else
+                 text=f'You changed {self.changed_things()}. '
+                      'Do you want to save that?' if self.can_edit else
                  'You changed when it hits, or the touch areas. Do you want '
                  'to save that?')
+
+    def changed_things(self):
+        document = self.document
+        return ' and '.join(
+            [document.name] * document.move_changed
+            + ['the touch areas'] * document.areas_changed)
 
     def ask_new(self, copy=False):
         def done(answer, name):
@@ -1221,6 +1255,7 @@ class Editor(BoxLayout):
             if answer != 'Delete':
                 return
             names = self.document.names()
+            areas = copy.deepcopy(self.document.all_areas)
             try:
                 self.document.delete()
             except (OSError, ValueError) as error:
@@ -1230,6 +1265,8 @@ class Editor(BoxLayout):
             others = [one for one in names if one != name]
             self.open_first([one for one in others if one > name]
                             + others[::-1])
+            self.document.put_areas(areas)      # They belong to all moves
+            self.show()
             self.say(f'{name} is deleted. A copy is in the folder backup.'
                      if name in names else f'{name} is gone.')
         self.stop()
@@ -1241,12 +1278,16 @@ class Editor(BoxLayout):
         self.ask_new(copy=True)
 
     def save(self):
+        areas, move = self.document.areas_changed, self.document.move_changed
         try:
             self.document.save()
         except (OSError, ValueError) as error:
             self.say(f'It could not be saved: {error}', bad=True)
             return False
-        self.say(f'{self.document.name} is saved. Start the game again to '
+        what = f'{self.document.name} is' if not areas else (
+            f'{self.document.name} and the touch areas are' if move
+            else 'The touch areas are')
+        self.say(f'{what} saved. Start the game again to '
                  'see it there.' if self.can_edit else
                  f'Saved in {self.document.file.name}. The files of Rigby2D '
                  'are not changed.')
@@ -1478,8 +1519,14 @@ class Editor(BoxLayout):
     def limb_names(self):
         """What a move can hit with"""
         if self.can_edit:
-            return {text: limb for text, limb in LIMBS.items()
-                    if limb != 'sword' or self.can_hold}
+            areas = {area['name']: label(area['name'])
+                     for area in self.document.areas}
+            first = {text: limb for text, limb in LIMBS.items()
+                     if limb in areas or limb is None or not areas}
+            if not self.can_hold:
+                first.pop('Sword', None)
+            return first | {text: name for name, text in areas.items()
+                            if name not in LIMBS.values()}
         return {'Nothing': None} | {label(area['name']): area['name']
                                     for area in self.document.areas}
 
@@ -1500,7 +1547,14 @@ class Editor(BoxLayout):
     def select_area(self, text):
         self.area = next((area['name'] for area in self.document.areas
                           if label(area['name']) == text), '')
+        area = self.document.area(self.area)
+        if self.can_hold and area and area['bone'] == 'sword':
+            self.has_sword = True
         self.show()
+
+    def first_areas(self):
+        self.change(lambda: self.document.put_areas(usual(self.body.bones)))
+        self.say('These fit to most fighters. Now drag them to their places.')
 
     def begin_area(self):
         self.stop()
@@ -1533,8 +1587,11 @@ class Editor(BoxLayout):
                           'For example: ear head')
 
     def delete_area(self):
-        if self.area and self.change(self.document.delete_area, self.area):
-            self.say('The touch area is deleted. Undo brings it back.')
+        name = self.area
+        if name and self.change(self.document.delete_area, name):
+            self.say('The touch area is deleted. Undo brings it back.'
+                     + (f' If your game uses the name {name}, change it there '
+                        'too.' if self.can_edit else ''))
 
     # The photo or video behind him
 
@@ -2007,6 +2064,8 @@ class Editor(BoxLayout):
                   46: lambda: self.step_picture(1), 32: self.play, 275: lambda: self.next_pose(1),
                   276: lambda: self.next_pose(-1), 8: self.delete_pose,
                   127: self.delete_pose}.get(key)
+        if self.shows_areas and key in (8, 127):
+            do = self.delete_area       # That is what you see and choose now
         if do:
             do()
         return True

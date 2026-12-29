@@ -3,8 +3,8 @@ import copy
 import json
 import math
 import pathlib
-import re
 
+from areas import NAME, Areas
 from kivent_skeleton.skeleton import Move, Skeleton
 
 SIDES = 'front', 'back'
@@ -227,13 +227,17 @@ class Springs:
         return angle
 
 
-class Document:
-    """A move that is edited, with undo"""
-    NAME = re.compile(r'[a-z][a-z0-9_]*')
+class Document(Areas):
+    """A move that is edited, with undo. The touch areas belong to all moves.
+    """
     can_edit = True
 
-    def __init__(self, body, folder):
+    def __init__(self, body, folder, file=None):
+        """folder: the moves. file: the one with the bones, or None if the
+        touch areas are never saved"""
         self.body, self.folder = body, pathlib.Path(folder)
+        self.bones_file = file
+        self.saved_areas = copy.deepcopy(self.all_areas)
         self.name = None
         self.data = None
         self.undos, self.redos = [], []
@@ -246,7 +250,7 @@ class Document:
 
     def open(self, name):
         self._start(name, self._read_move(name))
-        self.saved = self._copy()
+        self.saved = json.dumps([self.data, self.saved_areas])
 
     def _read_move(self, name):
         """Reads the file of a move. If it is broken, it says so, and the move
@@ -283,9 +287,10 @@ class Document:
             for pose in data['poses'] if not pose.get('between')]
         self.data = data
         self.undos, self.redos, self.saved = [], [], None
+        self.put_areas(self.saved_areas)
 
     def check_name(self, name):
-        if not self.NAME.fullmatch(name):
+        if not NAME.fullmatch(name):
             raise ValueError('Use small letters, numbers and _ in the name, '
                              'for example jump_kick')
         if (self.folder / f'{name}.json').exists():
@@ -318,7 +323,12 @@ class Document:
 
     def restore(self, name, text):
         """Brings back work that wasn't saved"""
-        data = json.loads(text)
+        data, areas = json.loads(text), None
+        if isinstance(data, list):      # Before, it was only the move
+            data, areas = data
+            for area in areas:
+                area['name'], area['start'], area['end'], area['radius']
+                self.body.bones[area['bone']]
         Move(name, self.body.skeleton.bones, data)      # Does it fit?
         for pose in data['poses']:
             pose['angles'].keys(), pose['travel']
@@ -329,9 +339,20 @@ class Document:
             self.name, self.saved = name, None
             self.undos, self.redos = [], []
         self.data = data
+        if areas is not None:
+            self.put_areas(areas)
 
     def save(self):
-        """Saves it. The first time, the original goes to moves/backup."""
+        """Saves it. The first time, the original goes into the folder backup.
+        """
+        areas_too, move_too = self.areas_changed, self.move_changed
+        if areas_too:
+            self._save_areas()
+        if move_too or not areas_too:
+            self._save_move()
+        self.saved = self._copy()
+
+    def _save_move(self):
         data = copy.deepcopy(self.written(self.data))
         self.move()     # It complains if something is wrong
         speeds = {round(pose['travel'], 1) for pose in data['poses']}
@@ -348,9 +369,27 @@ class Document:
             data['travel'] = speeds.pop()
         # A script that makes moves can leave it alone then
         data['edited'] = True
-        file = self.folder / f'{self.name}.json'
+        self._write(self.folder / f'{self.name}.json', data)
+
+    def _save_areas(self):
+        """Only the touch areas in the file with the bones. Everything else
+        stays as it is there now."""
+        if self.bones_file is None:
+            raise ValueError('There is no file for the touch areas')
+        data = json.loads(self.bones_file.read_text('utf-8'))
+        data['areas'] = copy.deepcopy(self.all_areas)
+        try:
+            Skeleton('editor', data)        # Does the game take them?
+        except KeyError as error:
+            raise ValueError(f'{self.bones_file.name} is different now: '
+                             f'{error} is missing') from None
+        self._write(self.bones_file, data)
+        self.saved_areas = data['areas']
+
+    @staticmethod
+    def _write(file, data):
         if file.exists():
-            old = self.folder / 'backup' / file.name
+            old = file.parent / 'backup' / file.name
             if not old.exists():
                 old.parent.mkdir(exist_ok=True)
                 old.write_bytes(file.read_bytes())
@@ -358,19 +397,28 @@ class Document:
         new = file.with_suffix('.new')
         new.write_text(json.dumps(data, indent=1), 'utf-8')
         new.replace(file)
-        self.saved = self._copy()
 
     @property
     def changed(self):
         return self.data is not None and self.saved != self._copy()
 
+    @property
+    def areas_changed(self):
+        return self.all_areas != self.saved_areas
+
+    @property
+    def move_changed(self):
+        return self.saved is None or (
+            json.loads(self.saved)[0] != json.loads(json.dumps(self.data)))
+
     # Undo
 
     def _copy(self):
-        return json.dumps(self.data)
+        return json.dumps([self.data, self.all_areas])
 
     def _load(self, text):
-        self.data = json.loads(text)
+        self.data, areas = json.loads(text)
+        self.put_areas(areas)
 
     def remember(self):
         """Call this before every change"""
@@ -684,6 +732,21 @@ class Document:
     # Touch areas
 
     @property
-    def areas(self):
-        """They belong to the game, so they are only shown here"""
-        return self.body.data.get('areas', [])
+    def all_areas(self):
+        return self.body.data.setdefault('areas', [])
+
+    def put_areas(self, areas):
+        self.all_areas[:] = copy.deepcopy(areas)
+
+    def hits_with(self):
+        """What every move hits with, also those that aren't open"""
+        found = {}
+        for name in self.names():
+            try:
+                hit = self._read_move(name).get('hit')
+            except (OSError, ValueError):
+                continue
+            if hit:
+                found[name] = hit.get('with')
+        found.pop(self.name, None)
+        return found | ({self.name: self.hit['with']} if self.hit else {})

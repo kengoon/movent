@@ -112,7 +112,7 @@ class Stage(Viewport):
 
     def look(self, _, pos):
         if (self.dragged or self.editor is None or self.editor.playing
-                or not self.editor.can_edit):
+                or not self.editor.has_dots):
             return
         hover = self.find(*self.to_widget(*pos))
         if hover != self.hover:
@@ -143,7 +143,7 @@ class Stage(Viewport):
             self.editor.begin_picture()
             touch.grab(self)
             return True
-        if not self.editor.can_edit:
+        if not self.editor.has_dots:
             self.touch_area(touch)
             if not self.dragged:
                 self.touch_partner(touch)
@@ -311,7 +311,7 @@ class Stage(Viewport):
             spot, y = spots[area['bone']], area.get('y', 0)
             a, b = (self.to_screen(*editing.Body.point(spot, area[end], y))
                     for end in ('start', 'end'))
-            active = not editor.can_edit and area['name'] == editor.area
+            active = area['name'] == editor.area
             Color(*((1, .15, .1, .75) if area['name'] == hits else
                     (1, .85, .2, .6) if active else (.1, .6, .75, .4)))
             self.draw_area((*a, *b), area['radius'] * self.zoom)
@@ -393,7 +393,7 @@ class Stage(Viewport):
             if editor.shows_areas:
                 self.draw_areas(editor.spots)
             return
-        if editor.can_edit and editor.ghosts and not editor.has_picture:
+        if editor.has_dots and editor.ghosts and not editor.has_picture:
             for i, alpha in editor.neighbours():
                 self.draw_body(body.places(document.poses[i]),
                                (1, 1, 1, alpha))
@@ -401,7 +401,7 @@ class Stage(Viewport):
         self.draw_body(spots, (1, 1, 1, strong))
         if editor.shows_areas:
             self.draw_areas(spots)
-        if editor.can_edit and not editor.moves_picture:
+        if editor.has_dots and not editor.moves_picture:
             self.draw_dots(spots)
 
     def draw_dots(self, spots):

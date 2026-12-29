@@ -13,8 +13,8 @@ import re
 
 import character
 import settings
-from editing import Document, keep, shortest
-from extras import label
+from areas import NAME, label
+from editing import keep, shortest
 from kivent_skeleton.skeleton import Move, Skeleton
 
 SOURCE = 'Rigby2D'      # Written into the move, so you know where it is from
@@ -47,7 +47,7 @@ class Parcel:
     """
 
     def __init__(self, document, folder, name):
-        if not Document.NAME.fullmatch(name):
+        if not NAME.fullmatch(name):
             raise ValueError('Use small letters, numbers and _ in the name, '
                              'for example jump_kick')
         self.name, self.notes = name, []
@@ -201,7 +201,7 @@ class Family:
     """
 
     def __init__(self, document, path, name):
-        if not Document.NAME.fullmatch(name) or name == 'backup':
+        if not NAME.fullmatch(name) or name == 'backup':
             raise ValueError('Use small letters, numbers and _ in the name, '
                              'for example ninja')
         game = character.Opened(path)

@@ -193,7 +193,7 @@ class Opened:
 
     def document(self):
         if self.kind == 'game':
-            return Document(self.body, self.moves)
+            return Document(self.body, self.moves, self.file)
         return RigbyDocument(self.body, self.rigby)
 
     def images(self):

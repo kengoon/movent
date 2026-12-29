@@ -20,7 +20,7 @@ texture_manager.load_atlas(str(GAME / 'assets/fighter.atlas'))
 
 
 class World:
-    def __init__(self):
+    def __init__(self, bones=GAME / 'assets/fighter.json'):
         self.game = Builder.load_string(f'''
 GameWorld:
     zones: {{'general': 20}}
@@ -48,7 +48,7 @@ GameWorld:
         Clock.unschedule(self.game.update)
         self.system = self.game.system_manager['skeleton']
         skeleton = self.system.load_skeleton(
-            'fighter', str(GAME / 'assets/fighter.json'))
+            'fighter', str(bones))
         for file in (GAME / 'moves').glob('*.json'):
             skeleton.load_move(file)
 

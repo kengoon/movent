@@ -48,6 +48,7 @@ between. This is a jump kick, made from nothing:
 | **Change several poses at once** | Choose some diamonds with Shift. What you change in one pose, changes in all of them. |
 | **Say when it hits** | Choose the hand, the foot or the sword, and how hard it is. Your game reads it from the same file. |
 | **Copy a real move** | Put a video behind your fighter, and drag the dots onto the person. |
+| **Touch areas** | Say where the body can be hit: drag simple shapes on the fighter. |
 | **Bring your Rigby2D character** | Open the export, add the hits and the touch areas, and send everything to your game with one click. |
 | **Never lose your work** | Undo as often as you like. If the computer stops, Movent asks if you want your work back. |
 | **Feel at home** | Light and dark like your computer. On a Mac, it has a real menu bar. |
@@ -63,11 +64,11 @@ between. This is a jump kick, made from nothing:
 </tr>
 <tr>
 <td><img src="website/media/video_copy.webp" alt="A video of a person in purple trousers is behind the fighter, and the dots are on the person"></td>
-<td><img src="website/media/rigby_areas.webp" alt="A character from Rigby2D with colored touch areas. The foot that hits is red"></td>
+<td><img src="website/media/areas.webp" alt="The fighter with colored touch areas. The foot that hits is red"></td>
 </tr>
 <tr>
 <td align="center">Copy a move from a video</td>
-<td align="center">Touch areas for a Rigby2D character</td>
+<td align="center">Say where the body can be hit</td>
 </tr>
 </table>
 
@@ -182,7 +183,8 @@ Movent never changes the files of Rigby2D. For now, Rigby2D is the only rig edit
 
 ## What comes next
 
-- [ ] Touch areas for the fighter of your own game
+- [ ] Real work on Windows and Linux, and not only tests
+- [ ] A packed app that you install without Python
 
 Do you miss something else? [Tell me](https://github.com/kengoon/movent/issues).
 

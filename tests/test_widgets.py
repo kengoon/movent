@@ -464,7 +464,8 @@ def test_every_text_has_the_font(app):
     app.editor.popup.dismiss(animation=False)
 
 
-def test_no_text_is_cut_off(app, monkeypatch):
+@pytest.mark.parametrize('areas', [False, True])
+def test_no_text_is_cut_off(app, monkeypatch, areas):
     from widgets import base
     cut, texture = set(), base.text_texture
 
@@ -474,7 +475,7 @@ def test_no_text_is_cut_off(app, monkeypatch):
         return texture(text, size, bold, width)
     monkeypatch.setattr(base, 'text_texture', look)
     window = app.editor
-    window.has_partner = True
+    window.has_partner, window.shows_areas = True, areas
     frames(8)
     cut.clear()         # Only the finished window counts
     for one in window.walk():

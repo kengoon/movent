@@ -8,7 +8,7 @@ import re
 from collections import namedtuple
 
 import editing
-from extras import label
+from areas import label
 from kivent_skeleton.skeleton import Move
 
 FRAME = 1 / 60      # As in the game
