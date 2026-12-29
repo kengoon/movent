@@ -48,6 +48,7 @@ import drafts
 import editing
 import send
 import settings
+import partner
 from asking import Finder
 from extras import label
 from splash import KickSplash
@@ -100,7 +101,8 @@ HELP_GAME = """\
 4. Press the space bar to watch it.
 5. Too even? Choose [b]Explode[/b] for the way to the kick.
 6. Does it hit? Choose with what under [b]The hit[/b].
-7. Click [b]Save[/b], and start the game again.
+7. Does it reach? Turn on [b]Someone to hit[/b].
+8. Click [b]Save[/b], and start the game again.
 
 Blue dots are his front side, orange dots his back side.
 
@@ -487,6 +489,55 @@ Builder.load_string('''
                             begin: root.begin_area
                             on_change: root.turn('radius', args[1])
                     Section:
+                        title: 'Someone to hit'
+                        SwitchRow:
+                            text: 'Show another fighter'
+                            active: root.has_partner
+                            on_change: root.has_partner = args[1]
+                        BoxLayout:
+                            orientation: 'vertical'
+                            size_hint_y: None
+                            height: self.minimum_height if root.has_partner else 0
+                            opacity: 1 if root.has_partner else 0
+                            disabled: not root.has_partner
+                            spacing: dp(6)
+                            ValueBar:
+                                id: far
+                                text: 'How far away'
+                                unit: ' px'
+                                max: 400
+                                height: dp(theme.HEIGHT) if root.has_partner else 0
+                                on_change: root.set_far(args[1])
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.has_partner else 0
+                                Caption:
+                                    text: 'Their move'
+                                    size_hint_x: .55
+                                Select:
+                                    id: does
+                                    on_change: root.set_partner(does=args[1])
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.has_partner else 0
+                                Caption:
+                                    text: 'When hit'
+                                    size_hint_x: .55
+                                Select:
+                                    id: hurt
+                                    on_change: root.set_partner(hurt=args[1])
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.has_partner else 0
+                                Caption:
+                                    text: 'What counts'
+                                    size_hint_x: .55
+                                Select:
+                                    id: where
+                                    on_change: root.set_partner(where=args[1])
+                            Words:
+                                text: root.partner_text
+                    Section:
                         title: 'The whole move'
                         shown: root.can_edit
                         BoxLayout:
@@ -672,6 +723,8 @@ class Editor(BoxLayout):
     ways = list(SPEED_NAMES)
     way_texts = SPEED_TEXTS
     leg = NumericProperty(0)    # The pose before now, or -1 after the last one
+    has_partner = BooleanProperty(False)    # Someone who is hit
+    partner_text = StringProperty()
     can_edit = BooleanProperty(True)    # False for an export from Rigby2D
     skin = StringProperty('default')
     area = StringProperty()             # The touch area that is chosen
@@ -709,6 +762,7 @@ class Editor(BoxLayout):
             unused.parent.remove_widget(unused)
         for name in 'has_sword', 'ghosts', 'shows_areas', 'moving_picture', 'skin':
             self.fbind(name, ids.stage.redraw)
+        self.partner = None
         self.measure()
         names = self.document.names()
         self.drafted = None     # The name of the work that is kept now
@@ -789,6 +843,7 @@ class Editor(BoxLayout):
         if hit:
             ids.power.value = min(POWERS, key=lambda text: abs(
                 POWERS[text] - hit['power']))
+        self.show_partner()
         self.find_picture()
         i = document.pose_near(self.time)
         self.title = f'{self.time:.2f} of {document.length:.2f} s' + (
@@ -804,6 +859,43 @@ class Editor(BoxLayout):
             folder, document.name, ' (not saved)' if unsaved else '')
         self.show_time()
         ids.stage.redraw()
+
+    def on_has_partner(self, *_):
+        self.stop()
+        self.ids.stage.fit()
+        self.show()
+
+    def show_partner(self):
+        ids, other = self.ids, self.partner
+        ids.stage.way = 0
+        self.partner_text = ''
+        if not self.has_partner:
+            return
+        other.look()
+        ids.far.max = round(400 * self.size_of_body)
+        ids.far.value = other.far
+        ids.does.options = ids.hurt.options = self.document.names()
+        ids.does.value, ids.hurt.value = other.does, other.hurt
+        ids.where.options, ids.where.value = other.places(), other.where
+        result = other.check()
+        if result is not None:
+            # He can have walked closer until now
+            ids.stage.way = other.way_at(self.document.move(), self.time)
+        self.partner_text = other.text() + (
+            '' if result is None or result.time is not None else
+            '. Drag the other one closer, or lean the hips forward.')
+
+    def set_far(self, far):
+        most = round(400 * self.size_of_body)
+        self.stop()
+        self.partner.far = min(max(round(far), 0), most)
+        self.show()
+
+    def set_partner(self, **moves):
+        """does, hurt or where, see Partner"""
+        self.stop()
+        vars(self.partner).update(moves)
+        self.show()
 
     def show_time(self):
         """Only the timeline"""
@@ -1104,6 +1196,7 @@ class Editor(BoxLayout):
             self.notes = '\n'.join(notes[:5]) + (
                 f'\nand {len(notes) - 5} more' if notes[5:] else '')
             self.skins = ['default', *self.document.character.skins]
+        self.partner = partner.Partner(self.document, self.size_of_body)
         self.ids.stage.fit()
 
     def look_for_export(self, _):
@@ -1675,6 +1768,9 @@ class Editor(BoxLayout):
         self.springs = editing.Springs()
         self.time = self.waited = 0
         self.spots = self.body.places(self.document.pose_at(0), self.springs)
+        self.ids.stage.way = 0
+        if self.has_partner:
+            self.partner.start()
         self.playing = True
 
     def stop(self):
@@ -1698,6 +1794,10 @@ class Editor(BoxLayout):
             time = document.length
             if self.waited > .5:
                 time = self.waited = stage.way = 0
+        if self.has_partner:
+            if time < self.time:
+                stage.way = 0       # So he comes as close as the first time
+            self.partner.tick(time, dt)
         self.time = time
         pose = document.pose_at(time, self.move)
         if not self.waited:

@@ -8,6 +8,7 @@ from kivy.metrics import dp
 from kivy.properties import ObjectProperty
 
 import editing
+import partner as partnering
 from widgets import Viewport, box, text_width, theme, write
 
 ORANGE, BLUE, WHITE = (1, .6, .16), (.22, .58, 1), (1, 1, 1)
@@ -36,7 +37,7 @@ class Stage(Viewport):
         super().__init__(**kwargs)
         self.hover = self.dragged = None
         self.textures = {}  # Of the last pictures
-        self.way = 0        # How far he has gone while it plays
+        self.way = 0        # How far he has gone
         self.bind(size=self.fit)
         Window.bind(mouse_pos=self.look)
 
@@ -45,8 +46,14 @@ class Stage(Viewport):
         no size yet."""
         if self.editor is None:
             return
-        self.zoom = max(min(self.height / 400, self.width / 520), .01) / (
-            self.editor.size_of_body)
+        size, left, wide = self.editor.size_of_body, 260, 520
+        if self.editor.has_partner:
+            # Room for both. It only changes if the other one is far away.
+            left = 170
+            wide = max(left + 375, left + 90 + self.editor.partner.far / size)
+        zoom = max(min(self.height / 400, self.width / wide), .01)
+        self.zoom = zoom / size
+        self.origin = [.5 - (wide / 2 - left) * zoom / max(self.width, 1), 64]
 
     def to_screen(self, x, y):
         return super().to_screen(x + self.way, y)
@@ -102,8 +109,12 @@ class Stage(Viewport):
             return True
         if not self.editor.can_edit:
             self.touch_area(touch)
+            if not self.dragged:
+                self.touch_partner(touch)
             return True
         handle = self.find(*touch.pos)
+        if not handle:
+            self.touch_partner(touch)
         if handle and self.editor.begin_change():
             touch.grab(self)
             self.dragged = self.hover = handle
@@ -119,6 +130,10 @@ class Stage(Viewport):
         if 'area' in touch.ud:
             self.move_area(touch)
             return True
+        if self.dragged == 'partner':
+            self.editor.set_far(touch.ud['far'] + (
+                touch.x - touch.ox) / self.zoom)
+            return True
         if not self.dragged:
             self.editor.move_picture(touch.dx / self.zoom,
                                      touch.dy / self.zoom)
@@ -132,8 +147,59 @@ class Stage(Viewport):
             return False
         touch.ungrab(self)
         self.dragged = None
+        self.fit()
         self.editor.show()
         return True
+
+    # The one who is hit
+
+    def beside(self, x, y):
+        """Where a point is that doesn't move with the fighter"""
+        return super().to_screen(x, y)
+
+    def touch_partner(self, touch):
+        """You can drag him closer, or away"""
+        editor = self.editor
+        if not editor.has_partner:
+            return
+        x, y = self.to_world(*touch.pos)
+        far, size = editor.partner.far, editor.size_of_body
+        way = editor.partner.at(editor.time)[1]
+        if abs(x - far + way) < 45 * size and -20 * size < y < 280 * size:
+            touch.grab(self)
+            self.dragged = 'partner'
+            touch.ud['far'] = far
+
+    def draw_partner(self):
+        editor, partner = self.editor, self.editor.partner
+        result = partner.check()
+        player = partner.player
+        spots, way = (player.spots, player.way) if editor.playing else (
+            partner.at(editor.time))
+
+        def place(x, y):
+            return self.beside(*partner.place(x, y, way))
+        self.draw_body(spots, (1, 1, 1, .55), place, partner.shown())
+        if editor.shows_areas:
+            for area, line in zip(partner.areas(), partnering.lines(
+                    spots, partner.areas(), place)):
+                Color(.1, .6, .75, .4)
+                self.draw_area(line, area['radius'] * self.zoom)
+        if result is None:
+            return
+        # Where it hits him, or where it was the closest
+        hits = result.time is not None
+        if not editor.playing or hits and (
+                0 <= editor.time - result.time < .15):
+            x, y = self.beside(result.x, result.y)
+            Color(*(theme.WARNING if not hits else (1, .3, .25)))
+            Line(circle=(x, y, dp(11)), width=dp(1.6))
+            Ellipse(pos=(x - dp(3), y - dp(3)), size=(dp(6), dp(6)))
+        text = partner.text()
+        wide = text_width(text, 13) + dp(24)
+        x, y = self.center_x - wide / 2, self.top - dp(30)
+        box(x, y - dp(14), wide, dp(28), theme.faded(theme.BACK, .9), 6)
+        write(text, x + dp(12), y, 13)
 
     # Touch areas
 
@@ -177,6 +243,15 @@ class Stage(Viewport):
         editor.document.drag_area(editor.area, touch.ud['area'], x, y)
         editor.show()
 
+    @staticmethod
+    def draw_area(line, r):
+        """A line with round ends. If it is one point, there is no line."""
+        x, y, *end = line
+        if math.dist((x, y), end) < 1:
+            Ellipse(pos=(x - r, y - r), size=(2 * r, 2 * r))
+        else:
+            Line(points=line, width=r, cap='round', cap_precision=24)
+
     def draw_areas(self, spots):
         editor, document = self.editor, self.editor.document
         hit = document.hit
@@ -189,13 +264,7 @@ class Stage(Viewport):
             active = not editor.can_edit and area['name'] == editor.area
             Color(*((1, .15, .1, .75) if area['name'] == hits else
                     (1, .85, .2, .6) if active else (.1, .6, .75, .4)))
-            r = area['radius'] * self.zoom
-            # A line with round ends. If it is one point, there is no line.
-            if math.dist(a, b) < 1:
-                Ellipse(pos=(a[0] - r, a[1] - r), size=(2 * r, 2 * r))
-            else:
-                Line(points=(*a, *b), width=r, cap='round',
-                     cap_precision=24)
+            self.draw_area((*a, *b), area['radius'] * self.zoom)
             if active and not editor.playing:
                 for x, y in (a, b):
                     Color(.08, .08, .1)
@@ -230,21 +299,24 @@ class Stage(Viewport):
         Color(1, 1, 1)
         Rectangle(pos=(x, y), size=(w, h), texture=texture)
 
-    def draw_body(self, spots, color):
+    def draw_body(self, spots, color, place=None, shown=None):
+        """place: where a point is in the window, if it isn't the fighter"""
         Color(*color)
-        shown = self.editor.shown()
+        shown = shown if place else self.editor.shown()
+        has_sword = self.editor.has_sword and not place
+        place = place or self.to_screen
         for part in self.editor.body.parts:
             if shown is not None:
                 if part['name'] not in shown:
                     continue
             elif part.get('hidden') and not (
-                    self.editor.has_sword and part['bone'] == 'sword'):
+                    has_sword and part['bone'] == 'sword'):
                 continue
             texture = self.editor.images[part['image']]
             w, h = part['width'] / 2, part['height'] / 2
             points = []
             for x, y in ((-w, -h), (w, -h), (w, h), (-w, h)):
-                points += self.to_screen(*editing.Body.point(
+                points += place(*editing.Body.point(
                     spots[part['bone']], part['x'] + x, part['y'] + y))
             Quad(points=points, texture=texture)
 
@@ -263,6 +335,8 @@ class Stage(Viewport):
         strong = .82
         if editor.has_picture:
             strong = document.data['behind']['fighter']
+        if editor.has_partner:
+            self.draw_partner()
         if editor.playing:
             self.draw_body(editor.spots, (
                 1, 1, 1, strong if editor.has_picture else 1))

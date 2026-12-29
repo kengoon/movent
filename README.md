@@ -42,6 +42,7 @@ between. This is a jump kick, made from nothing:
 |---|---|
 | **Drag the dots** | Hips, waist, head, hands, elbows, knees and feet. The feet can stay on the ground while the body moves. |
 | **Let it explode** | Choose how fast she goes to the next pose: even, slow start, slow end or explode. |
+| **See if it reaches** | Put another fighter in front of her. Movent says where the kick hits, or how much is missing. |
 | **Say when it hits** | Choose the hand, the foot or the sword, and how hard it is. Your game reads it from the same file. |
 | **Copy a real move** | Put a video behind your fighter, and drag the dots onto the person. |
 | **Bring your Rigby2D character** | Open the export, add the hits and the touch areas, and send everything to your game with one click. |
@@ -178,7 +179,6 @@ Movent never changes the files of Rigby2D. For now, Rigby2D is the only rig edit
 
 ## What comes next
 
-- [ ] A second fighter to hit
 - [ ] Zoom in on the fighter
 - [ ] Swap front and back with one click
 - [ ] Change several poses at once
@@ -199,6 +199,7 @@ python -m pytest tests
 |---|---|
 | `editor.py`, `stage.py` | The window, and the fighter in the middle |
 | `editing.py` | Poses, undo and saving, without a window |
+| `partner.py` | The other fighter, and if a move reaches |
 | `rigby2d.py`, `rig.py`, `extras.py`, `send.py` | Everything for characters from Rigby2D |
 | `widgets/` | Buttons, lists and the timeline. They only need Kivy, and you can [use them in your own tools](widgets/README.md). |
 | `kivent_skeleton/` | The bone system for KivEnt |
