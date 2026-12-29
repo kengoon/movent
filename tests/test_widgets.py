@@ -139,10 +139,11 @@ def test_the_new_tip_is_not_hidden_by_the_old_widget():
     Window.add_widget(room)
     try:
         for i in 0, 3, 1, 4, 2, 0:
-            Window.mouse_pos = i * 100 + 40, 20
+            # Buttons are smaller on a screen that is less sharp
+            Window.mouse_pos = tuple(buttons[i].center)
             assert [one.hovered for one in buttons].index(True) == i
             assert Tip.event
-        Window.mouse_pos = 40, 90
+        Window.mouse_pos = 40, 99
         assert not Tip.event and not any(one.hovered for one in buttons)
     finally:
         Window.remove_widget(room)
