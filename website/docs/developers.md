@@ -10,6 +10,8 @@ python -m pytest tests
 
 They open small windows for a moment. Your settings and your drafts are not touched.
 
+`test_player.py` checks that the website shows her moves like KivEnt. It needs [Node](https://nodejs.org), and is left out without it.
+
 ## The files
 
 | File | What it does |
