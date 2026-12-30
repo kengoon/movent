@@ -25,8 +25,14 @@ my_game/
   [built it](../installation/#step-4-build-the-bones).
 
 !!! note "Why do I have to copy it?"
-    The bones aren't a part of KivEnt yet. There is a [pull request](https://github.com/kivy/kivent/pull/343) for it. When
-    it is in KivEnt, you won't need this folder any more.
+    On Windows and Linux, you don't have to. The bones are a part of KivEnt now, and you can install them:
+
+    ```bash
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ --no-deps kivent-skeleton
+    ```
+
+    Then leave the folder out of your game. For the Mac, there is no ready file yet, so copy the folder there. It is the
+    same code.
 
 ## Load the character
 

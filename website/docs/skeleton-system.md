@@ -26,6 +26,11 @@ SkeletonSystem:
 
 Loads bones. `data` is the path of the file. It gives you a **Skeleton**, and you add the moves to it.
 
+### load_rig(name, file)
+
+Loads a whole character that you exported from Rigby2D: the bones, the pictures and all moves. The `.atlas` has to be next to
+the file, with the same name. It gives you a **Skeleton** too.
+
 ### add_character(skeleton, position, move, facing=1, scale=1, zone='general')
 
 Makes a new character, and gives you its number.

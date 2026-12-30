@@ -26,7 +26,8 @@ no ready-made player for other engines.
 
 ## Can she fight against somebody in Movent?
 
-Not yet. A second fighter is on the [roadmap](../../roadmap/).
+She can hit somebody. Turn on **Show another fighter**, and Movent tells you if the kick reaches, or how much is missing.
+[Here is how](../the-hit/). A real fight, with two players, happens in your game.
 
 ## Why is every move a file of its own?
 
