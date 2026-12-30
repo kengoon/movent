@@ -1,13 +1,16 @@
-# Builds the website, checks its links, and publishes it on GitHub Pages:
+# Builds the website, checks its links and its player, and publishes it on
+# GitHub Pages:
 # https://kengoon.github.io/movent/
 name: Website
 
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'examples/**', 'icon/**', '.github/workflows/website.yml']
+    paths: ['website/**', 'examples/**', 'icon/**', 'kivent_skeleton/**',
+            'tests/test_player.py', '.github/workflows/website.yml']
   pull_request:
-    paths: ['website/**', 'examples/**', 'icon/**', '.github/workflows/website.yml']
+    paths: ['website/**', 'examples/**', 'icon/**', 'kivent_skeleton/**',
+            'tests/test_player.py', '.github/workflows/website.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,10 +33,33 @@ jobs:
         with:
           path: website/_site
 
+  # The website plays the moves with its own player. It has to show the same
+  # pictures and poses as KivEnt.
+  player:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KIVY_NO_CONSOLELOG: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install Movent
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgl1-mesa-dev \
+            libgl1-mesa-dri libmtdev1 xvfb
+          python -m pip install -r requirements.txt pytest
+          python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
+          python setup.py build_ext --inplace
+      - name: Compare the player with KivEnt
+        run: xvfb-run -a -s '-screen 0 1600x1200x24' python -m pytest tests/test_player.py -v --tb=short
+
   # Pull requests are only built, and not published
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    needs: [build, player]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
