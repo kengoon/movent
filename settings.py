@@ -1,8 +1,9 @@
 """What the editor remembers: your game, and light or dark colors"""
 import json
-import pathlib
 
-FILE = pathlib.Path(__file__).resolve().parent / 'settings.json'
+from places import OWN
+
+FILE = OWN / 'settings.json'
 
 
 def read():

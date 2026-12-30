@@ -19,3 +19,13 @@ settings.json
 
 # Made by website/build.py
 website/_site/
+
+# Made by app/build.py
+app/src/
+app/wheels/
+app/dist/
+app/ready/
+app/movent.png
+app/movent.ico
+app/pylock.*.toml
+*.egg-info/

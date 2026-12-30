@@ -11,7 +11,9 @@ import subprocess
 
 from PIL import Image, ImageOps
 
-FOLDER = pathlib.Path(__file__).parent / 'behind'
+from places import OWN
+
+FOLDER = OWN / 'behind'
 PHOTOS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp', '.heic', '.tif', '.tiff'}
 VIDEOS = {'.mp4', '.mov', '.m4v', '.avi', '.mkv', '.webm', '.gif', '.mpg',
           '.mpeg', '.3gp'}

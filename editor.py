@@ -57,6 +57,7 @@ import partner
 import pictures
 from areas import label, usual
 from asking import Finder
+from places import GAMES
 from playing import Playing, Row, report
 from splash import KickSplash
 from stage import Stage     # Used in the kv
@@ -1699,7 +1700,7 @@ class Editor(BoxLayout):
             if answer in games:
                 chosen(games[answer])
             elif answer == 'Another folder...':
-                FileDialog(look, path=character.HERE.parent,
+                FileDialog(look, path=GAMES,
                            title='Go into the folder of the game').open()
         self.ask([*list(games)[:2], 'Another folder...', 'Go back'], done,
                  title='Which game?',
@@ -2568,7 +2569,7 @@ class Start(FloatLayout):
 
     def ask_folder(self):
         FileDialog(lambda folder: self.open(folder, pick=True),
-                   path=character.HERE.parent,
+                   path=GAMES,
                    title='Go into the folder of the character').open()
 
 

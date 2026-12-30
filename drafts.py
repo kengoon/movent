@@ -1,14 +1,15 @@
 """Keeps work that isn't saved yet, in case the editor or the computer stops.
 
-It is written into the folder drafts of Movent, and never into your game. When
+It is written into the folder drafts, see places.py, and never into your game. When
 you save, or don't want it any more, it is deleted.
 """
 import hashlib
 import json
-import pathlib
 import time
 
-FOLDER = pathlib.Path(__file__).resolve().parent / 'drafts'
+from places import OWN
+
+FOLDER = OWN / 'drafts'
 
 
 def _place(file, name):

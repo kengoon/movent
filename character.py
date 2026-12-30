@@ -12,11 +12,11 @@ import pathlib
 
 from editing import Body, Document
 from extras import RigbyDocument
+from places import EXAMPLES, GAMES, HERE, OWN
 from rigby2d import Character
 
-HERE = pathlib.Path(__file__).parent
-RECENT = HERE / 'recent.json'
-PLACES = HERE / 'places.json'
+RECENT = OWN / 'recent.json'
+PLACES = OWN / 'places.json'
 # Without these bones, the dots have nothing to drag
 NEEDED = {'hip', 'chest', 'head'} | {
     f'{bone}_{side}' for side in ('back', 'front') for bone in (
@@ -228,7 +228,7 @@ def remember(path):
     RECENT.write_text(json.dumps(paths[:8], indent=1), 'utf-8')
 
 
-def nearby(root=HERE.parent, examples=HERE / 'examples'):
+def nearby(root=GAMES, examples=EXAMPLES):
     """The characters you opened before, those in the folders next to this
     project, and the examples: a list of (kind, folder)"""
     paths = [pathlib.Path(path) for path in recent()]

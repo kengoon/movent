@@ -1,0 +1,77 @@
+# The installed app of Movent. build.py uses it with KivyForge:
+# https://elliotgarbus.github.io/kivyforge/
+
+[project]
+name = "movent"
+version = "0.0.0"       # build.py gets the real one from the release
+description = "The pose editor for KivEnt"
+requires-python = ">=3.14"
+dependencies = [
+    "kivy==2.3.2",
+    "pillow>=11",
+    "six",
+    "kivent-core",
+    "kivent-skeleton",      # The one in this repository, built by build.py
+]
+
+[tool.kivy]
+display_name = "Movent"
+app_dir = "src"             # build.py puts the files there
+entry_point = "main"
+
+# KivEnt 3 isn't on PyPI yet
+[[tool.kivy.index]]
+name = "kivent"
+url = "https://kengoon.github.io/kivent/simple/"
+explicit = true
+
+[tool.kivy.sources]
+kivent-core = { index = "kivent" }
+
+[tool.kivy.macos]
+schema_version = 1
+bundle_id = "io.github.kengoon.movent"
+minimum_system_version = "11.0"
+find_links = ["wheels"]
+# Kivy asks for them, but Movent doesn't use them
+exclude = ["kivy-garden", "requests", "certifi", "charset-normalizer", "idna",
+           "urllib3", "docutils", "pygments"]
+
+[tool.kivy.macos.python]
+version = "3.14.10"
+
+[tool.kivy.macos.icons]
+source = "movent.png"
+
+[tool.kivy.macos.info_plist]
+LSApplicationCategoryType = "public.app-category.developer-tools"
+
+[tool.kivy.windows]
+schema_version = 1
+app_id = "Kengoon.Movent"
+find_links = ["wheels"]
+exclude = ["kivy-garden", "requests", "certifi", "charset-normalizer", "idna",
+           "urllib3", "docutils", "pygments"]
+
+[tool.kivy.windows.python]
+version = "3.14.10"
+
+[tool.kivy.windows.icons]
+source = "movent.png"
+
+[tool.kivy.linux]
+schema_version = 1
+app_id = "io.github.kengoon.movent"
+glibc_floor = "2.28"
+find_links = ["wheels"]
+exclude = ["kivy-garden", "requests", "certifi", "charset-normalizer", "idna",
+           "urllib3", "docutils", "pygments"]
+
+[tool.kivy.linux.python]
+version = "3.14.10"
+
+[tool.kivy.linux.icons]
+source = "movent.png"
+
+[tool.kivy.linux.desktop]
+categories = ["Development", "Graphics"]
