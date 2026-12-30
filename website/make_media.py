@@ -417,6 +417,54 @@ def gif():
     Studio('fighter_game').record(story)
 
 
+def scroll_to(editor, title):
+    """A section of the settings comes to the top. Do it twice: the first
+    time, it can still be folded."""
+    from widgets import Section
+    found = next(widget for widget in editor.ids.settings.walk()
+                 if isinstance(widget, Section) and widget.title == title)
+    found.opened = True
+    settings, inside = editor.ids.settings, editor.ids.settings.children[0]
+    room = inside.height - settings.height
+    settings.scroll_y = min(max(
+        1 - (inside.height - found.top) / room, 0), 1)
+    return found
+
+
+@scene
+def pictures():
+    """Her hands are open"""
+    def story(studio, editor):
+        editor.open('block')
+        editor.go(editor.document.poses[1]['time'])
+        yield from wait(.4)
+        for _ in range(2):
+            scroll_to(editor, 'Pictures')
+            yield from wait(.4)
+        studio.camera.picture('pictures')
+    Studio('fighter_game').record(story)
+
+
+@scene
+def combo():
+    """Three moves in a row"""
+    def story(studio, editor):
+        import film
+        editor.open('jab')
+        editor.has_partner = True
+        editor.set_far(128)
+        editor.row = ['jab', 'cross', 'kick', 'Nothing']
+        editor.in_row = True
+        yield from wait(.8)
+        for _ in range(2):
+            scroll_to(editor, 'Several moves in a row')
+            yield from wait(.4)
+        studio.camera.picture('row')
+        for _ in film.Film(editor, MEDIA / 'combo.gif').make():
+            pass
+    Studio('fighter_game').record(story)
+
+
 @scene
 def partner():
     """Someone to hit: too far away, and then close enough"""

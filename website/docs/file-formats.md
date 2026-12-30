@@ -34,6 +34,14 @@ All files are JSON. You can open them in every text editor.
 In a pose, `x` and `y` are the place of the first bone, the hips. `angles` says how far each bone is turned away from its
 normal place. If a bone isn't there, it isn't turned.
 
+A pose can also have `show`. From this pose to the next one, it shows or hides parts by their names:
+
+```json
+"show": {"hand_front": false, "open_hand_front": true}
+```
+
+Parts that aren't in it stay as your game has them. See [Pictures that change](../pictures-that-change/).
+
 Two names are only for Movent. Your game can ignore them:
 
 | Name | What it means |
@@ -75,6 +83,7 @@ The pictures on the bones. The first one in the list is at the back.
 | `width`, `height` | How big it is in the game |
 | `name` | A name for `show`, for example `trousers`. Several parts can have the same one. Without it, the name of the bone is used. |
 | `hidden` | `true` if you can't see it at the start |
+| `instead` | Only for Movent: the name of the part that this one can replace |
 
 ## Touch areas
 

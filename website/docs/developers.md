@@ -23,8 +23,9 @@ They open small windows for a moment. Your settings and your drafts are not touc
 | `extras.py` | Hits and touch areas for an export |
 | `send.py` | Sends a move or a whole character into a game |
 | `partner.py` | The other fighter, and if a move reaches |
-| `playing.py` | Plays a move, step by step |
+| `playing.py` | Plays a move, or several in a row, step by step |
 | `hearing.py` | The sound when it hits |
+| `pictures.py` | Puts new pictures into the atlas |
 | `film.py` | Saves a move as a GIF or a video |
 | `behind.py` | Photos and videos |
 | `drafts.py`, `settings.py` | Keep your work and your settings |

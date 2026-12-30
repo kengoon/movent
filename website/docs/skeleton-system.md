@@ -48,7 +48,8 @@ Makes a new character, and gives you its number.
 
 ### show(entity_id, name, visible=True)
 
-Shows or hides parts, such as a hat.
+Shows or hides parts, such as a hat. If a move [shows or hides the same part](../pictures-that-change/), the move counts until it is
+over.
 
 ### touch(entity_id, areas, other_id, other_areas)
 
@@ -93,3 +94,4 @@ Pushes a loose bone, for example the hair when something hits the head. `speed` 
 | `load_move(path, name=None)` | Loads a move from a file. Without `name`, it is the name of the file. |
 | `add_move(name, data)` | Adds a move that your program has made |
 | `moves` | All moves by their names |
+| `moves['jab'].show_at(time)` | The pictures that the move shows or hides at this time |

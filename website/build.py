@@ -31,7 +31,8 @@ REPO = 'https://github.com/kengoon/movent'
 DOCS = [
     ('Getting started', ['index', 'installation', 'quick-start']),
     ('The window', ['the-window', 'start-screen', 'moves', 'the-fighter',
-                    'timeline', 'settings', 'the-hit', 'touch-areas', 'photo-or-video',
+                    'timeline', 'settings', 'the-hit', 'moves-in-a-row',
+                    'pictures-that-change', 'touch-areas', 'photo-or-video',
                     'saving', 'gif-or-video', 'colors-and-menus', 'shortcuts']),
     ('Rigby2D', ['rigby2d', 'send-to-the-game',
                  'what-works']),

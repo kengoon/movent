@@ -18,6 +18,11 @@ Numbers on a blue bar can be dragged to the left and to the right.
 | **Feet stay on their place** | Keeps her feet on the ground when you drag her hips. Turn it off for a jump. |
 | **Swap front and back** | Only in this pose: her front leg and arm do what her back leg and arm did, and the other way round. |
 
+## Pictures
+
+Another picture in this pose, for example an open hand instead of a fist. Click the title to open it. It has
+[a page of its own](../pictures-that-change/).
+
 ## The way to the next pose
 
 How fast she goes from this pose to the next one. Both poses stay as they are. Only the way between them changes.
@@ -64,6 +69,10 @@ how to use it.
 
 It is only for looking. Nothing of it is saved into your move.
 
+## Several moves in a row
+
+Jab, cross, kick: see if they fit together. It has [a page of its own](../moves-in-a-row/) too.
+
 ## The whole move
 
 | Setting | What it does |
@@ -92,7 +101,7 @@ These switches only change what you see. Your move stays the same.
 | Setting | What it does |
 |---|---|
 | **The poses next to it** | Shows the pose before and the next one as light shadows. |
-| **The sword in his hand** | Gives the fighter the sword, if there is one. |
+| **The sword in his hand** | Gives the fighter the sword, if there is one. If the move itself says that it is there or away, [that counts](../pictures-that-change/). |
 
 ## Clothes
 

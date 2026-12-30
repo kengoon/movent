@@ -41,6 +41,8 @@ somebody who doesn't want to be on the internet.
 A move that starts again at the end, like `walk`, stays in the middle. The end fits to the start, so it looks as if she walks
 forever.
 
+Is **Play them in a row** on? Then you see [all these moves](../moves-in-a-row/), one after the other.
+
 ## Where is it?
 
 In your folder for films: **Movies** on a Mac, **Videos** on Windows and Linux. Do you want another one? Click
