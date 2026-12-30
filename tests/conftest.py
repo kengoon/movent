@@ -19,6 +19,9 @@ def own_places(tmp_path_factory, monkeypatch):
                         tmp_path_factory.mktemp('drafts') / 'drafts')
     monkeypatch.setattr(character, 'PLACES',
                         tmp_path_factory.mktemp('places') / 'places.json')
+    # No noise while they run. test_film.py looks at what would be heard.
+    import hearing
+    monkeypatch.setattr(hearing.Hearing, 'play', lambda self, hit: None)
     yield
     # A dialog that is still open would cover the widgets of the next test
     from kivy.core.window import Window

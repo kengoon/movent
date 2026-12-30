@@ -7,6 +7,7 @@ import copy
 import math
 import os
 import pathlib
+import subprocess
 import sys
 import threading
 import time
@@ -47,11 +48,14 @@ import behind
 import character
 import drafts
 import editing
+import film
+import hearing
 import send
 import settings
 import partner
 from areas import label, usual
 from asking import Finder
+from playing import Playing
 from splash import KickSplash
 from stage import Stage     # Used in the kv
 from widgets import (
@@ -527,6 +531,11 @@ Builder.load_string('''
                             on_change: root.set_hit()
                         Words:
                             text: 'Go to the moment when it hits, and choose the hand or the foot.' if limb.value == 'Nothing' else 'It hits in the red part of the timeline. Drag its two ends.'
+                        SwitchRow:
+                            text: 'Sound when it hits'
+                            tip: 'You hear it while the move plays'
+                            active: root.hears
+                            on_change: root.hears = args[1]
                     Section:
                         title: 'Touch area: ' + root.area_label
                         shown: root.shows_areas and bool(root.area)
@@ -740,6 +749,11 @@ Builder.load_string('''
                 width: dp(150)
                 options: ['Slow', 'Half', 'Normal']
                 value: 'Normal'
+            FlatButton:
+                icon: 'film'
+                kind: 'quiet'
+                tip: 'Save this move as a GIF or a video'
+                on_release: root.ask_film()
     Timeline:
         id: timeline
         size_hint_y: None
@@ -766,6 +780,17 @@ Builder.load_string('''
 ''')
 
 
+def show_file(file):
+    """Opens its folder in the Finder, or what the computer has instead"""
+    command = {'darwin': ['open', '-R', str(file)],
+               'win32': ['explorer', f'/select,{file}']}.get(
+                   sys.platform, ['xdg-open', str(file.parent)])
+    try:
+        subprocess.Popen(command)
+    except OSError:
+        pass    # The window says where it is
+
+
 class Editor(BoxLayout):
     playing = BooleanProperty(False)
     message = StringProperty()
@@ -776,6 +801,7 @@ class Editor(BoxLayout):
     can_hold = BooleanProperty(False)       # If he has a bone for the sword
     has_sword = BooleanProperty(False)
     ghosts = BooleanProperty(True)      # The poses before and after
+    hears = BooleanProperty(True)       # A sound when it hits
     shows_areas = BooleanProperty(False)    # Then they can be dragged
     has_dots = BooleanProperty(True)        # You drag the pose
     moving_picture = BooleanProperty(False)
@@ -817,7 +843,9 @@ class Editor(BoxLayout):
         self.loading = False
         self.last_folder = str(pathlib.Path.home())
         can_edit = self.document.can_edit
-        super().__init__(can_edit=can_edit, can_hold=can_edit and (
+        self.hearing = hearing.Hearing()
+        super().__init__(can_edit=can_edit, hears=settings.read().get(
+            'hears') is not False, can_hold=can_edit and (
             'sword' in self.body.bones), **kwargs)
         self.limbs = list(self.limb_names())
         self.shows_areas = not can_edit
@@ -832,6 +860,7 @@ class Editor(BoxLayout):
         for name in 'has_sword', 'ghosts', 'shows_areas', 'moving_picture', 'skin':
             self.fbind(name, ids.stage.redraw)
         self.fbind('shows_areas', self.look_for_dots)
+        self.fbind('hears', self.keep_hears)
         self.partner = None
         self.count, self.before = 0, {}
         self.measure()
@@ -1965,18 +1994,26 @@ class Editor(BoxLayout):
         else:
             self.step_picture(way)
 
+    @property
+    def spots(self):
+        return self.played.spots
+
+    def keep_hears(self, *_):
+        try:
+            settings.write(hears=self.hears)
+        except OSError:
+            pass    # Then it is on again next time
+
     def play(self):
         if self.playing:
             self.stop()
             return
         self.back = self.time
-        self.move = self.document.move()
-        self.springs = editing.Springs()
-        self.time = self.waited = 0
-        self.spots = self.body.places(self.document.pose_at(0), self.springs)
-        self.ids.stage.way = 0
-        if self.has_partner:
-            self.partner.start()
+        self.played = Playing(
+            self.document, self.partner if self.has_partner else None)
+        self.time = self.ids.stage.way = 0
+        if self.hears and self.document.hit:
+            self.hearing.load(self.document.hit)
         self.playing = True
 
     def stop(self):
@@ -1989,35 +2026,100 @@ class Editor(BoxLayout):
     def tick(self, dt):
         if not self.playing:
             return
-        dt = min(dt, .05) * SPEEDS[self.ids.speed.value]
-        document, stage = self.document, self.ids.stage
-        time = self.time + dt
-        if document.loop:
-            time %= document.length
-        elif time >= document.length:
-            # He waits a moment at the end, so you can see it
-            self.waited += dt
-            time = document.length
-            if self.waited > .5:
-                time = self.waited = stage.way = 0
-        if self.has_partner:
-            if time < self.time:
-                stage.way = 0       # So he comes as close as the first time
-            self.partner.tick(time, dt)
-        self.time = time
-        pose = document.pose_at(time, self.move)
-        if not self.waited:
-            stage.way += pose['travel'] * dt
+        speed = SPEEDS[self.ids.speed.value]
+        played, stage = self.played, self.ids.stage
+        played.step(min(dt, .05) * speed, hearing.EARLY * speed)
+        if played.hits and self.hears:
+            self.hearing.play(self.document.hit)
+        time = self.time = played.time
         edge = stage.width / stage.whole / 2 + 60
-        if abs(stage.way) > edge:
-            stage.way = -edge if stage.way > 0 else edge
-        # Small steps, or the springs aren't exact
-        steps = max(1, round(dt * 60))
-        for _ in range(steps):
-            self.spots = self.body.places(pose, self.springs, dt / steps)
+        if abs(played.way) > edge:
+            played.way = -edge if played.way > 0 else edge
+        stage.way = played.way
         stage.redraw()
         self.ids.timeline.time = time
-        self.title = f'{time:.2f} of {document.length:.2f} s'
+        self.title = f'{time:.2f} of {self.document.length:.2f} s'
+
+    # A GIF or a video
+
+    def ask_film(self):
+        self.stop()
+        folder = film.folder(settings.read().get('films'))
+
+        def done(answer, name):
+            if answer == 'Other folder...':
+                self.ask_film_folder(folder)
+            elif answer in film.KINDS:
+                if not film.good_name(name):
+                    return ('This can not be the name of a file. Letters, '
+                            'numbers, spaces, - and _ are fine.')
+                file = film.free_name(folder, name, film.KINDS[answer])
+                try:
+                    made = film.Film(self, file, self.hears)
+                except film.Problem as error:
+                    return str(error)
+                # This one has to be closed first
+                Clock.schedule_once(lambda _: self.make_film(made))
+        self.ask([*film.KINDS, 'Other folder...', 'Go back'], done,
+                 with_field=True, field=self.document.name,
+                 title=f'Save {self.document.name} as a GIF or a video',
+                 text=f'It goes into the folder {film.short(folder)}.\n\nA GIF plays '
+                      'everywhere. A video is smoother, and has the sound of '
+                      'the hit.')
+
+    def ask_film_folder(self, folder):
+        def chosen(path):
+            try:
+                settings.write(films=path)
+            except OSError:
+                pass
+            Clock.schedule_once(lambda _: self.ask_film())
+        popup = self.popup = FileDialog(
+            chosen, path=folder, title='Where do you want to keep it?')
+
+        def closed(*_):
+            if self.popup is popup:
+                self.popup = None
+        popup.bind(on_dismiss=closed)
+        # The question is still open
+        Clock.schedule_once(lambda _: popup.open())
+
+    def make_film(self, made):
+        """Some pictures in every moment, so the window doesn't stand still"""
+        parts = made.make()
+        self.ask(['Stop'], title=f'Making {made.file.name}', text='0 %')
+        popup = self.popup
+
+        def work(_):
+            end = time.time() + .05
+            try:
+                for part in parts:
+                    popup.text = f'{round(100 * part)} %'
+                    if time.time() > end:
+                        return True
+            except (film.Problem, OSError) as error:
+                popup.dismiss()
+                self.say(str(error), bad=True)
+                return False
+            popup.unbind(on_dismiss=stop)
+            popup.dismiss()
+            self.film_ready(made.file)
+            return False
+
+        def stop(*_):
+            clock.cancel()
+            parts.close()
+        clock = Clock.schedule_interval(work, 0)
+        popup.bind(on_dismiss=stop)
+
+    def film_ready(self, file):
+        self.say(f'{file.name} is in the folder {film.short(file.parent)}.')
+
+        def done(answer, _):
+            if answer == 'Show it':
+                show_file(file)
+        self.ask(['Show it', 'OK'], done, title=f'{file.name} is ready',
+                 text=f'It is in the folder {film.short(file.parent)}.')
 
     def zoom_in(self, factor=1.25):
         """To where the mouse is, or else to the middle"""
@@ -2210,7 +2312,9 @@ class EditorApp(App):
                 item('Delete This Move...', 'ask_delete', when=own),
                 LINE,
                 item('Add a Pose', 'add_pose', when=own),
-                item('Delete Pose', 'delete_pose', when=on_pose)],
+                item('Delete Pose', 'delete_pose', when=on_pose),
+                LINE,
+                item('Save as GIF or Video...', 'ask_film')],
             'View': [
                 item('Bigger', 'zoom_in', '+', when=lambda editor:
                      editor.ids.stage.closer < 8),

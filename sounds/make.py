@@ -1,5 +1,5 @@
 """
-Makes the two sounds of the splash screen. Nothing is recorded or downloaded:
+Makes the sounds of the splash screen, and those of a move that hits. Nothing is recorded or downloaded:
 every sound is calculated here. After a change, run
 
     python sounds/make.py
@@ -13,6 +13,9 @@ hit.wav: the hit. Its parts belong to what you see:
     the picture shakes       a rumble that shakes just as fast
     the sparks fly away      small pieces that fall, on the left and the right
     the light goes out       a deep tone that gets quiet slowly
+
+punch.wav: a hand or a foot hits. It is short, because you hear it very often.
+blade.wav: the sword hits.
 """
 import array
 import math
@@ -124,6 +127,40 @@ def hit(dice):
     return sound
 
 
+def punch(dice):
+    """The same deep punch and two cracks, but without all that falls"""
+    sound, turn, skin = empty(.42), 0, Band()
+    for i in range(len(sound[0])):
+        time = i / RATE
+        turn += TURN * (58 + 150 * math.exp(-time * 32)) / RATE
+        value = .8 * math.tanh(2.6 * math.sin(turn) * math.exp(-time * 13))
+        value += .6 * math.sin(TURN * 210 * time) * math.exp(-time * 38)
+        value += 1.8 * skin(dice.uniform(-1, 1), 900, .6) * math.exp(
+            -time * 60)
+        put(sound, i, value)
+    crack(sound, dice, 0, .7, 0)
+    crack(sound, dice, .012, .4, .2)
+    return sound
+
+
+def blade(dice):
+    """Metal: tones that don't fit together, and a cut through the air"""
+    sound, air = empty(.6), Band()
+    for i in range(len(sound[0])):
+        time = i / RATE
+        value = sum(much * math.sin(TURN * pitch * time)
+                    * math.exp(-time * quiet) for pitch, much, quiet in (
+                        (1870, .30, 9), (2930, .26, 11), (4310, .20, 14),
+                        (5870, .13, 19)))
+        value += 1.5 * air(dice.uniform(-1, 1),
+                           5200 * math.exp(-time * 9) + 500, .5) * math.exp(
+                               -time * 22)
+        value += .5 * math.sin(TURN * 120 * time) * math.exp(-time * 26)
+        put(sound, i, value)
+    crack(sound, dice, 0, .5, 0)
+    return sound
+
+
 def room(sound, much):
     """The sound comes back from the walls, a bit later on the right"""
     for side, walls in zip(sound, (
@@ -166,3 +203,9 @@ if __name__ == '__main__':
     bang = hit(dice)
     room(bang, .10)
     write('hit.wav', bang, .9, 4, .5)
+    short = punch(dice)
+    room(short, .05)
+    write('punch.wav', short, .85, 2.6, .12)
+    metal = blade(dice)
+    room(metal, .06)
+    write('blade.wav', metal, .7, 1.8, .2)

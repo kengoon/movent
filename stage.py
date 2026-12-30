@@ -355,6 +355,12 @@ class Stage(Viewport):
         shown = shown if place else self.editor.shown()
         has_sword = self.editor.has_sword and not place
         place = place or self.to_screen
+        for part, corners in self.seen_parts(spots, shown, has_sword):
+            Quad(points=[n for x, y in corners for n in place(x, y)],
+                 texture=self.editor.images[part['image']])
+
+    def seen_parts(self, spots, shown, has_sword):
+        """The pictures that are seen now, and where their corners are"""
         for part in self.editor.body.parts:
             if shown is not None:
                 if part['name'] not in shown:
@@ -362,13 +368,10 @@ class Stage(Viewport):
             elif part.get('hidden') and not (
                     has_sword and part['bone'] == 'sword'):
                 continue
-            texture = self.editor.images[part['image']]
             w, h = part['width'] / 2, part['height'] / 2
-            points = []
-            for x, y in ((-w, -h), (w, -h), (w, h), (-w, h)):
-                points += place(*editing.Body.point(
-                    spots[part['bone']], part['x'] + x, part['y'] + y))
-            Quad(points=points, texture=texture)
+            yield part, [editing.Body.point(
+                spots[part['bone']], part['x'] + x, part['y'] + y)
+                for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))]
 
     def draw_back(self):
         editor = self.editor
