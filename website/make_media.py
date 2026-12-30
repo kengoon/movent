@@ -176,13 +176,16 @@ class Studio:
         hearing.Hearing.play = lambda *_: None
         self.camera, self.mouse = Camera(), Mouse()
         self.app = editor.EditorApp(folder and self.home / folder, name)
-        self.start = start
+        self.start, self.folder = start, folder
         self.clock = Clock
 
     def record(self, story):
         """story: a function that yields once for every picture"""
         def begin(_):
             editor = self.app.editor
+            if self.folder and not editor:      # The computer is busy
+                self.clock.schedule_once(begin, .5)
+                return
             if editor:
                 self.clock.unschedule(editor.tick)
             self.story = story(self, editor)

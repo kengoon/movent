@@ -22,6 +22,7 @@ class Move {
       this.times.push(data.length);
     }
     this.length = this.times[this.times.length - 1];
+    this.shows = poses.map(pose => pose.show || {});
     this.rows = poses.map(pose => [
       pose.x || 0, pose.y || 0, pose.travel ?? data.travel ?? 0,
       ...bones.map(name => (pose.angles || {})[name] || 0)]);
@@ -44,6 +45,15 @@ class Move {
     if (a * b <= 0) return 0;
     const m = t[before + 1] - t[before], n = t[after + 1] - t[after];
     return 3 * (m + n) / ((2 * n + m) / a + (n + 2 * m) / b);
+  }
+
+  showAt(time) {
+    // The pictures it shows or hides, from a pose to the next one
+    const last = this.times.length - 1;
+    if (this.loop) time = ((time % this.length) + this.length) % this.length;
+    let k = 0;
+    while (k < last && this.times[k + 1] <= time) k++;
+    return this.shows[k];
   }
 
   at(time) {
@@ -191,10 +201,10 @@ class Fighter {
   // Drawing
 
   draw(pen) {
-    const high = this.picture.height;
+    const high = this.picture.height, show = this.move.showAt(this.time);
     for (const part of this.data.skeleton.parts) {
       const name = part.name || part.bone;
-      if (part.hidden && !this.worn.has(name)) continue;
+      if (!(show[name] ?? (!part.hidden || this.worn.has(name)))) continue;
       const [x, y, w, h] = this.data.atlas[part.image];
       const [a, b, angle] = this.spot(part.bone);
       pen.save();
@@ -392,7 +402,7 @@ function startDemos(root) {
       cross: 'A hard punch. Her shoulders and her hips turn with it.',
       kick: 'Her back foot goes higher than her head. It is very hard.',
       hammer: 'She winds up like on the icon, and her fist comes down.',
-      block: 'Both arms in front of her face.',
+      block: 'Both hands open, in front of her face.',
       hit_head: 'What happens when somebody hits her head.',
       fall: 'She falls on her back, and stays there.',
       slash: 'The sword is a bone of its own, in her front hand.',
