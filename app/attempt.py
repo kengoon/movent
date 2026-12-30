@@ -35,9 +35,11 @@ def story(app):
     editor = app.editor
     editor.choose('jab')
     editor.play()
+    times = set()       # On a slow computer, it starts again soon
     for _ in range(20):
         yield
-    assert editor.time > 0, 'The move does not play'
+        times.add(editor.time)
+    assert len(times) > 3, f'The move does not play: {times}'
     editor.stop()
     editor.document.set_picture(0, 'hand_front', 'open')
     editor.save()
