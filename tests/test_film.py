@@ -159,9 +159,10 @@ def test_a_walk_stays_in_place_and_fits_together(window):
 def test_it_ends_with_the_last_pose(window, name, fps):
     window.open(name)
     length = window.document.length
-    times = [moment.time for moment in film.watch(window.document, None, fps)]
-    assert times == sorted(times) and times[0] == 0
-    assert times[-1] == times[-round(.4 * fps)] == length
+    moments = film.watch(window.document, None, fps)
+    assert len(moments) >= (length + .45) * fps
+    last = window.body.places(window.document.poses[-1])
+    assert moments[-1].spots['hip'] == pytest.approx(last['hip'], abs=.01)
 
 
 @draws
@@ -215,7 +216,7 @@ def test_video(window, tmp_path):
 
 def test_the_track_has_the_hits_at_the_right_time(tmp_path):
     hit = {'with': 'foot_front', 'power': 1}
-    hearing.write_track(tmp_path / 'a.wav', 2, hit, [.5, 1.9])
+    hearing.write_track(tmp_path / 'a.wav', 2, [(.5, hit), (1.9, hit)])
     with wave.open(str(tmp_path / 'a.wav')) as file:
         rate = file.getframerate()
         assert file.getnframes() == 2 * rate

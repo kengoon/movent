@@ -163,10 +163,16 @@ class Partner:
         except OSError:
             return 0
 
-    def shown(self):
-        """The parts that are seen, or None for the usual ones"""
-        return None if self.document.can_edit else (
-            self.document.character.shown(self.does))
+    def shown(self, time=None):
+        """The parts that are seen, see editing.is_seen. time: as in at, or
+        None for the one who plays."""
+        if not self.document.can_edit:
+            return self.document.character.shown(self.does)
+        if time is None:
+            return self.player.move.show_at(self.player.time)
+        self.at(time)
+        move = self.still.move
+        return move.show_at(move.start + time)
 
     def at(self, time):
         """How he stands at this time, if nobody has hit him, and how far he
@@ -244,7 +250,6 @@ class Partner:
             return (lines(one.spots, weapon),
                     lines(two.spots, his, self.place))
         now = places()
-        thick = weapon[0]['radius']
         while one.time < length - 1e-6:
             before = now
             one.update(FRAME)
@@ -252,22 +257,32 @@ class Partner:
             now = places()
             if not hit['from'] <= one.time <= hit['to'] + 1e-6:
                 continue
-            # Also on the way since the last picture, as the game does it
-            for step in range(1, 5):
-                (mine,), theirs = ([
-                    [a + (b - a) * step / 4 + way * (i % 2 == 0)
-                     for i, (a, b) in enumerate(zip(old, new))]
-                    for old, new in zip(*both)] for both, way in zip(
-                        zip(before, now), (one.way, -two.way)))
-                gap, i = min(
-                    (between(mine, line) - thick - area['radius'], i)
-                    for i, (line, area) in enumerate(zip(theirs, his)))
-                if best is None or gap < best.gap:
-                    best = Result(None, gap, his[i]['name'],
-                                  (mine[0] + mine[2]) / 2,
-                                  (mine[1] + mine[3]) / 2)
-                if gap < 0:
-                    return best._replace(time=min(one.time, hit['to']))
+            best = self.closest(before, now, one.way, two.way, weapon, his,
+                                best)
+            if best.gap < 0:
+                return best._replace(time=min(one.time, hit['to']))
+        return best
+
+    @staticmethod
+    def closest(before, now, mine_way, his_way, weapon, his, best=None):
+        """The closest place until now. before, now: the lines of the weapon
+        and of him. Also on the way since the last picture, as the game does
+        it."""
+        for step in range(1, 5):
+            (mine,), theirs = ([
+                [a + (b - a) * step / 4 + way * (i % 2 == 0)
+                 for i, (a, b) in enumerate(zip(old, new))]
+                for old, new in zip(*both)] for both, way in zip(
+                    zip(before, now), (mine_way, -his_way)))
+            gap, i = min(
+                (between(mine, line) - weapon[0]['radius'] - area['radius'], i)
+                for i, (line, area) in enumerate(zip(theirs, his)))
+            if best is None or gap < best.gap:
+                best = Result(None, gap, his[i]['name'],
+                              (mine[0] + mine[2]) / 2,
+                              (mine[1] + mine[3]) / 2)
+            if gap < 0:
+                break
         return best
 
     @staticmethod
@@ -297,3 +312,18 @@ class Partner:
         steps = max(1, round(dt / FRAME))
         for _ in range(steps):
             self.player.update(dt / steps)
+
+    # Several moves in a row, see playing.Row
+
+    def go_on(self, dt):
+        """After a hit, he does again what he did before"""
+        player = self.player
+        player.update(dt)
+        if self.hit_at is not None and not player.move.loop and (
+                player.time >= player.move.length):
+            self.hit_at = None
+            player.play(self.move(self.does))
+
+    def take_hit(self, time):
+        self.hit_at = time
+        self.player.play(self.move(self.hurt))

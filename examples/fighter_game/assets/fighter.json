@@ -246,6 +246,17 @@
    "height": 18
   },
   {
+   "name": "open_hand_back",
+   "bone": "hand_back",
+   "image": "hand_open",
+   "x": 12.5,
+   "y": -2.5,
+   "width": 37,
+   "height": 23,
+   "hidden": true,
+   "instead": "hand_back"
+  },
+  {
    "bone": "hair_a",
    "image": "hair",
    "x": 13.0,
@@ -405,6 +416,17 @@
    "y": 0.0,
    "width": 27,
    "height": 18
+  },
+  {
+   "name": "open_hand_front",
+   "bone": "hand_front",
+   "image": "hand_open",
+   "x": 12.5,
+   "y": -2.5,
+   "width": 37,
+   "height": 23,
+   "hidden": true,
+   "instead": "hand_front"
   },
   {
    "name": "trousers",

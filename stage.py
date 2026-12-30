@@ -229,13 +229,14 @@ class Stage(Viewport):
 
         def place(x, y):
             return self.beside(*partner.place(x, y, way))
-        self.draw_body(spots, (1, 1, 1, .55), place, partner.shown())
+        self.draw_body(spots, (1, 1, 1, .55), place, partner.shown(
+            None if editor.playing else editor.time))
         if editor.shows_areas:
             for area, line in zip(partner.areas(), partnering.lines(
                     spots, partner.areas(), place)):
                 Color(.1, .6, .75, .4)
                 self.draw_area(line, area['radius'] * self.zoom)
-        if result is None:
+        if result is None or editor.playing and editor.in_row:
             return
         # Where it hits him, or where it was the closest
         hits = result.time is not None
@@ -304,7 +305,7 @@ class Stage(Viewport):
 
     def draw_areas(self, spots):
         editor, document = self.editor, self.editor.document
-        hit = document.hit
+        hit = editor.played.hit if editor.playing else document.hit
         hits = hit['with'] if hit and (
             hit['from'] <= editor.time <= hit['to']) else None
         for area in editor.seen_areas():
@@ -362,11 +363,7 @@ class Stage(Viewport):
     def seen_parts(self, spots, shown, has_sword):
         """The pictures that are seen now, and where their corners are"""
         for part in self.editor.body.parts:
-            if shown is not None:
-                if part['name'] not in shown:
-                    continue
-            elif part.get('hidden') and not (
-                    has_sword and part['bone'] == 'sword'):
+            if not editing.is_seen(part, shown, has_sword):
                 continue
             w, h = part['width'] / 2, part['height'] / 2
             yield part, [editing.Body.point(

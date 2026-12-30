@@ -9,7 +9,8 @@ import copy
 import json
 
 from areas import FIGHTER, MOST_AREAS, usual
-from editing import Document
+from editing import Document, Piece
+from kivent_skeleton.skeleton import Move
 
 
 def suggest(character):
@@ -131,6 +132,11 @@ class RigbyDocument(Document):
         if self._move is None:
             self._move = super().move()
         return self._move
+
+    def piece(self, name):
+        moves, hits = self.character.moves, self.extras['hits']
+        return Piece(name, self.move() if name == self.name else Move(
+            name, self.body.skeleton.bones, moves[name]), hits.get(name))
 
     # When it hits
 

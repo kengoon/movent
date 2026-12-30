@@ -3,6 +3,7 @@ import copy
 import json
 import math
 import pathlib
+from collections import namedtuple
 
 from areas import NAME, Areas
 from kivent_skeleton.skeleton import Move, Skeleton
@@ -51,6 +52,18 @@ WAYS = {
     # He nearly waits, and then it bursts out of him
     'explode': _way(lambda s: s ** 4, lambda s: 4 * s ** 3,
                     .3, .5, .65, .78, .9)}
+
+
+def is_seen(part, shown=None, has_sword=False):
+    """shown: a set with the names of all parts that are seen, or a dict with
+    those that are different now: {'hand_front': False}"""
+    name = part.get('name', part['bone'])
+    if isinstance(shown, dict):
+        if name in shown:
+            return shown[name]
+    elif shown is not None:
+        return name in shown
+    return not part.get('hidden') or has_sword and part['bone'] == 'sword'
 
 
 def other_side(name):
@@ -206,6 +219,51 @@ class Body:
         return sign * (angles[f'{name}_back'] - angles[f'{name}_front']) / 2
 
 
+    # Pictures that can change
+
+    def names(self):
+        """The names of all parts"""
+        return {part.get('name', part['bone']) for part in self.parts}
+
+    def known(self, show):
+        """Without the names that don't exist any more. If one of them was
+        shown instead of the usual picture, the usual one is there again."""
+        names = self.names()
+        left = {name: bool(seen) for name, seen in show.items()
+                if name in names}
+        if len(left) < len(show):
+            for choices in self.choices().values():
+                places = {name for wanted in choices.values()
+                          for name in wanted}
+                if len(places) > 1 and not any(map(left.get, places)):
+                    left = {name: seen for name, seen in left.items()
+                            if name not in places}
+        return left
+
+    def choices(self):
+        """What a pose can show. For every place, all that you can choose
+        there: {'hand_front': {'': {}, 'open': {'hand_front': False,
+        'open_hand_front': True}}}. The first one is the usual look."""
+        found = {}
+        for part in self.parts:
+            name, usual = part.get('name', part['bone']), part.get('instead')
+            if usual:
+                found.setdefault(usual, []).append(name)
+            elif part.get('hidden') and '/' not in name.replace(
+                    '/default/', ''):
+                found.setdefault(name, [])
+        result = {}
+        for place, others in found.items():
+            result[place] = {'': {}}
+            if not others:
+                result[place] |= {'show': {place: True},
+                                  'hide': {place: False}}
+            for name in others:
+                result[place][name.removesuffix(f'_{place}')] = {
+                    place: False} | {one: one == name for one in others}
+        return result
+
+
 class Springs:
     """The loose bones, exactly as in the game"""
 
@@ -227,6 +285,11 @@ class Springs:
         return angle
 
 
+# A move that is played: its name, the move of the game, and when it hits
+Piece = namedtuple('Piece', 'name move hit')
+LOOK = 'x', 'y', 'width', 'height'      # Of a picture on its bone
+
+
 class Document(Areas):
     """A move that is edited, with undo. The touch areas belong to all moves.
     """
@@ -238,6 +301,7 @@ class Document(Areas):
         self.body, self.folder = body, pathlib.Path(folder)
         self.bones_file = file
         self.saved_areas = copy.deepcopy(self.all_areas)
+        self.saved_looks = self.looks
         self.name = None
         self.data = None
         self.undos, self.redos = [], []
@@ -250,7 +314,8 @@ class Document(Areas):
 
     def open(self, name):
         self._start(name, self._read_move(name))
-        self.saved = json.dumps([self.data, self.saved_areas])
+        self.saved = json.dumps([self.data, self.saved_areas,
+                                 self.saved_looks])
 
     def _read_move(self, name):
         """Reads the file of a move. If it is broken, it says so, and the move
@@ -284,10 +349,12 @@ class Document(Areas):
             {'time': pose['time']}
             | self.body.full({'travel': travel} | pose)
             | ({'way': pose['way']} if pose.get('way') in WAYS else {})
+            | self.known(pose)
             for pose in data['poses'] if not pose.get('between')]
         self.data = data
         self.undos, self.redos, self.saved = [], [], None
         self.put_areas(self.saved_areas)
+        self.put_looks(self.saved_looks)
 
     def check_name(self, name):
         if not NAME.fullmatch(name):
@@ -323,9 +390,12 @@ class Document(Areas):
 
     def restore(self, name, text):
         """Brings back work that wasn't saved"""
-        data, areas = json.loads(text), None
+        data, areas, looks = json.loads(text), None, {}
         if isinstance(data, list):      # Before, it was only the move
-            data, areas = data
+            data, areas, *more = data
+            looks = more[0] if more else {}
+            for x, y, w, h in looks.values():
+                x + y + w + h
             for area in areas:
                 area['name'], area['start'], area['end'], area['radius']
                 self.body.bones[area['bone']]
@@ -339,16 +409,17 @@ class Document(Areas):
             self.name, self.saved = name, None
             self.undos, self.redos = [], []
         self.data = data
+        self.put_looks(looks)
         if areas is not None:
             self.put_areas(areas)
 
     def save(self):
         """Saves it. The first time, the original goes into the folder backup.
         """
-        areas_too, move_too = self.areas_changed, self.move_changed
-        if areas_too:
-            self._save_areas()
-        if move_too or not areas_too:
+        bones_too, move_too = self.bones_changed, self.move_changed
+        if bones_too:
+            self._save_bones()
+        if move_too or not bones_too:
             self._save_move()
         self.saved = self._copy()
 
@@ -371,20 +442,23 @@ class Document(Areas):
         data['edited'] = True
         self._write(self.folder / f'{self.name}.json', data)
 
-    def _save_areas(self):
-        """Only the touch areas in the file with the bones. Everything else
-        stays as it is there now."""
+    def _save_bones(self):
+        """Only the touch areas, and the size and place of pictures, in the
+        file with the bones. Everything else stays as it is there now."""
         if self.bones_file is None:
             raise ValueError('There is no file for the touch areas')
         data = json.loads(self.bones_file.read_text('utf-8'))
-        data['areas'] = copy.deepcopy(self.all_areas)
+        if self.areas_changed:
+            data['areas'] = copy.deepcopy(self.all_areas)
+        self._put(data['parts'], self.looks)
         try:
             Skeleton('editor', data)        # Does the game take them?
         except KeyError as error:
             raise ValueError(f'{self.bones_file.name} is different now: '
                              f'{error} is missing') from None
         self._write(self.bones_file, data)
-        self.saved_areas = data['areas']
+        self.saved_areas = copy.deepcopy(self.all_areas)
+        self.saved_looks = self.looks
 
     @staticmethod
     def _write(file, data):
@@ -407,6 +481,10 @@ class Document(Areas):
         return self.all_areas != self.saved_areas
 
     @property
+    def bones_changed(self):
+        return self.areas_changed or self.looks != self.saved_looks
+
+    @property
     def move_changed(self):
         return self.saved is None or (
             json.loads(self.saved)[0] != json.loads(json.dumps(self.data)))
@@ -414,11 +492,16 @@ class Document(Areas):
     # Undo
 
     def _copy(self):
-        return json.dumps([self.data, self.all_areas])
+        return json.dumps([self.data, self.all_areas, self.looks])
 
     def _load(self, text):
-        self.data, areas = json.loads(text)
+        self.data, areas, looks = json.loads(text)
+        for pose in self.poses:     # A picture can be deleted since then
+            show = self.known(pose)
+            pose.pop('show', None)
+            pose.update(show)
         self.put_areas(areas)
+        self.put_looks(looks)
 
     def remember(self):
         """Call this before every change"""
@@ -461,6 +544,93 @@ class Document(Areas):
         """The same calculation as in the game"""
         return Move(self.name, self.body.skeleton.bones,
                     self.written(data or self.data))
+
+    def piece(self, name):
+        """One of the moves, to play several in a row. The open one is taken
+        as it is now, also if it isn't saved."""
+        data = self.data if name == self.name else self._read_move(name)
+        return Piece(name, self.move() if name == self.name else Move(
+            name, self.body.skeleton.bones, data), data.get('hit'))
+
+    # Pictures that change
+
+    def known(self, pose):
+        """What this pose shows, without pictures that don't exist"""
+        show = self.body.known(pose.get('show') or {})
+        return {'show': show} if show else {}
+
+    def show_at(self, time):
+        """What the move shows and hides at this time"""
+        before = [pose for pose in self.poses if pose['time'] <= time + .004]
+        return (before or self.poses)[-1 if before else 0].get('show', {})
+
+    def picture(self, i, place):
+        """What a pose shows at a place, see Body.choices"""
+        show, choices = self.poses[i].get('show', {}), self.body.choices()
+        return next((name for name, wanted in choices[place].items() if name
+                     and all(show.get(one) == seen
+                             for one, seen in wanted.items())), '')
+
+    def set_picture(self, i, place, name):
+        choices = self.body.choices()[place]
+        show = dict(self.poses[i].get('show', {}))
+        for wanted in choices.values():
+            for one in wanted:
+                show.pop(one, None)
+        show |= choices[name]
+        self.poses[i].pop('show', None)
+        if show:
+            self.poses[i]['show'] = show
+
+    @property
+    def looks(self):
+        """Place and size of the pictures that are shown instead of others"""
+        return {part['name']: [part[key] for key in LOOK]
+                for part in self.body.parts if 'instead' in part}
+
+    def looks_changed(self):
+        """There is a new picture in the files, or one less"""
+        now = self.looks
+        self.saved_looks = {name: self.saved_looks.get(name, look)
+                            for name, look in now.items()}
+        for pose in self.poses:
+            show = self.known(pose)
+            pose.pop('show', None)
+            pose.update(show)
+        if self.saved is not None:
+            data, areas, _ = json.loads(self.saved)
+            for pose in data['poses']:
+                show = self.known(pose)
+                pose.pop('show', None)
+                pose.update(show)
+            self.saved = json.dumps([data, areas, self.saved_looks])
+
+    @staticmethod
+    def _put(parts, looks):
+        for part in parts:
+            if part.get('name') in looks and 'instead' in part:
+                part.update(zip(LOOK, looks[part['name']]))
+
+    def put_looks(self, looks):
+        self._put(self.body.parts, looks)
+
+    def set_look(self, name, wide=None, x=None, y=None):
+        """Makes a picture bigger or smaller, or moves it: x is where it
+        begins on the bone, y its middle. The one on the other side does the
+        same."""
+        image = next(part['image'] for part in self.body.parts
+                     if part.get('name') == name)
+        for part in self.body.parts:
+            if part['image'] != image or 'instead' not in part:
+                continue
+            begin = part['x'] - part['width'] / 2 if x is None else x
+            if wide is not None:
+                part['height'] = round(
+                    part['height'] * wide / part['width'], 2)
+                part['width'] = round(wide, 2)
+            if y is not None:
+                part['y'] = round(y, 2)
+            part['x'] = round(begin + part['width'] / 2, 2)
 
     # The speed between two poses
 
@@ -506,6 +676,7 @@ class Document(Areas):
                 poses.append({
                     'time': a['time'] + (b['time'] - a['time']) * s,
                     'between': True,
+                    **({'show': a['show']} if 'show' in a else {}),
                     'x': mix(a['x'], b['x']), 'y': mix(a['y'], b['y']),
                     # If the legs are faster, the ground is faster too
                     'travel': mix(a['travel'], b['travel']) * speed,
@@ -538,6 +709,8 @@ class Document(Areas):
         if not 0 < time:
             raise ValueError('A move starts at 0')
         pose = {'time': round(time, 4)} | self.pose_at(time)
+        if self.show_at(time):
+            pose['show'] = dict(self.show_at(time))
         if self.loop and time >= self.length:
             raise ValueError('This is after the end')
         self.poses.append(pose)
@@ -648,6 +821,9 @@ class Document(Areas):
         # Where you have chosen a speed, both poses stay
         keep |= {j for i in range(last + 1) if self.way(i)
                  for j in (i, i + 1) if j <= last}
+        # And where a picture changes
+        keep |= {i for i in range(1, last + 1)
+                 if every[i].get('show') != every[i - 1].get('show')}
         while True:
             data = self.data | {'poses': [every[i] for i in sorted(keep)]}
             move = self.move(data)
@@ -659,7 +835,12 @@ class Document(Areas):
         self.data['poses'] = data['poses']
 
     def swap_pose(self, i):
-        self.body.swap(self.poses[i])
+        pose, names = self.poses[i], self.body.names()
+        self.body.swap(pose)
+        if 'show' in pose:
+            pose['show'] = {
+                other_side(name) if other_side(name) in names else name: seen
+                for name, seen in pose['show'].items()}
 
     def swap(self):
         """The whole move, and what it hits with. If it begins or ends like
@@ -671,9 +852,9 @@ class Document(Areas):
                              'move with the sword can not be swapped')
         stays = [i for i in {0, len(self.poses) - 1}
                  if self._is_stand(self.poses[i])]
-        for i, pose in enumerate(self.poses):
+        for i in range(len(self.poses)):
             if i not in stays:
-                self.body.swap(pose)
+                self.swap_pose(i)
         if hit and other_side(hit['with']) in [
                 area['name'] for area in self.areas]:
             hit['with'] = other_side(hit['with'])

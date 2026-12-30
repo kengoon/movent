@@ -17,19 +17,21 @@ thigh
 bounds: 453, 230, 339, 111
 shin
 bounds: 4, 357, 294, 75
+hand_open
+bounds: 302, 357, 111, 69
 upper_arm
-bounds: 302, 357, 213, 66
+bounds: 417, 357, 213, 66
 foot
-bounds: 519, 357, 150, 60
+bounds: 634, 357, 150, 60
 lower_arm
-bounds: 673, 357, 180, 54
+bounds: 788, 357, 180, 54
 hand
-bounds: 857, 357, 81, 54
+bounds: 4, 436, 81, 54
 hair
-bounds: 4, 436, 132, 54
+bounds: 89, 436, 132, 54
 hair_end
-bounds: 140, 436, 138, 54
+bounds: 225, 436, 138, 54
 sword
-bounds: 282, 436, 375, 54
+bounds: 367, 436, 375, 54
 belt
-bounds: 661, 436, 117, 30
+bounds: 746, 436, 117, 30

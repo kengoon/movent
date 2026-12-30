@@ -40,16 +40,19 @@ class Hearing:
             sound.play()
 
 
-def write_track(target, seconds, hit, times):
-    """A sound file as long as the film, with a hit at each of the times"""
-    file, volume = sound_of(hit)
-    with wave.open(str(file)) as source:
-        rate = source.getframerate()
-        sound = array.array('h', source.readframes(source.getnframes()))
+def write_track(target, seconds, hits):
+    """A sound file as long as the film. hits: a list of (time, hit)"""
+    sounds, rate = {}, 44100
+    for _, hit in hits:
+        with wave.open(str(sound_of(hit)[0])) as source:
+            rate = source.getframerate()    # They all have the same one
+            sounds[sound_of(hit)[0]] = array.array(
+                'h', source.readframes(source.getnframes()))
     track = [0.] * (2 * round(seconds * rate))      # Left and right
-    for time in times:
+    for time, hit in hits:
+        file, volume = sound_of(hit)
         start = 2 * round(time * rate)
-        for i, value in enumerate(sound[:len(track) - start]):
+        for i, value in enumerate(sounds[file][:len(track) - start]):
             track[start + i] += value * volume
     data = array.array('h', (
         round(min(max(value, -32768), 32767)) for value in track))

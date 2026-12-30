@@ -89,6 +89,11 @@ PICTURES = {
     'lower_arm': [(INK, [(0, 0, 6.8), (12, 0, 7.4), (30, 0, 5.8),
                          (46, 0, 4.8)])],
     'hand': [(INK, [(0, 0, 5), (8, 0, 7.6), (13, -.5, 7)])],
+    'hand_open': [(INK, [(0, 0, 5), (7, 0, 6.6), (12, 0, 6)]),
+                  (INK, [(11, 3.8, 2.3), (19, 5.4, 2), (25, 5.8, 1.5)]),
+                  (INK, [(12, 1, 2.4), (21, 1.6, 2.1), (28, 1.6, 1.6)]),
+                  (INK, [(12, -2.2, 2.4), (20, -2.8, 2.1), (26, -3, 1.6)]),
+                  (INK, [(5, -4, 2.8), (11, -8.5, 2.2), (15.5, -10.5, 1.6)])],
     'thigh': [(INK, [(-3, -2.5, 16), (12, -2, 17), (36, 0, 14),
                      (62, 0, 10.8), (82, 0, 9.6)])],
     'shin': [(INK, [(0, 0, 9.6), (16, -2.4, 10), (30, -2.6, 9.4),
@@ -125,6 +130,8 @@ ORDER = [('upper_arm', 'upper_arm_back'), ('lower_arm', 'lower_arm_back'),
          ('foot', 'foot_front'),
          ('upper_arm', 'upper_arm_front'), ('lower_arm', 'lower_arm_front'),
          ('sword', 'sword'), ('hand', 'hand_front')]
+# Pictures that a move can show instead of others
+OTHERS = {'hand': [('open', 'hand_open')]}
 # They are worn over her body
 CLOTHES = {'trousers': [('trousers_thigh', 'thigh_back'),
                         ('trousers_shin', 'shin_back'),
@@ -199,9 +206,13 @@ def skeleton(boxes):
         if name in LOOSE:
             bone['follow'], bone['calm'] = LOOSE[name]
         bones.append(bone)
-    parts = [{'bone': bone, 'image': image} | boxes[image]
-             | ({'hidden': True} if image == 'sword' else {})
-             for image, bone in ORDER]
+    parts = []
+    for image, bone in ORDER:
+        parts.append({'bone': bone, 'image': image} | boxes[image]
+                     | ({'hidden': True} if image == 'sword' else {}))
+        parts += [{'name': f'{name}_{bone}', 'bone': bone, 'image': other}
+                  | boxes[other] | {'hidden': True, 'instead': bone}
+                  for name, other in OTHERS.get(image, ())]
     for name, pieces in CLOTHES.items():
         parts += [{'name': name, 'bone': bone, 'image': image}
                   | boxes[image] | {'hidden': True} for image, bone in pieces]
@@ -278,6 +289,15 @@ def walk(body):
             hand_back=(30 + 12 * swing, -10 - 5 * swing)))
     return {'loop': True, 'length': length, 'start': .28,
             'travel': round(4 * step / length, 2), 'poses': poses}
+
+
+def opened(move, first, last):
+    """Her hands are open from one pose until another one"""
+    for number in range(first, last):
+        move['poses'][number]['show'] = {
+            name: seen for side in SIDES for name, seen in (
+                (f'hand_{side}', False), (f'open_hand_{side}', True))}
+    return move
 
 
 def moves(body):
@@ -359,7 +379,7 @@ def moves(body):
                        foot_back=(-98, 30, -42), foot_front=(74, 14, 0),
                        hips=16)),
             (.86, {}), hit=hit(.41, .54, 'hand_back', 1)),
-        'block': one(
+        'block': opened(one(
             (0, {}),
             (.09, dict(hip=(-6, 151), lean=2, bend=9, look=10,
                        hand_back=(29, 20), hand_front=(37, 24),
@@ -367,7 +387,7 @@ def moves(body):
             (.4, dict(hip=(-7, 150), lean=2, bend=10, look=11,
                       hand_back=(29, 20), hand_front=(37, 24),
                       fist_back=84, fist_front=92)),
-            (.6, {})),
+            (.6, {})), 1, 3),
         'hit_head': one(
             (0, {}),
             (.08, dict(travel=-150, hip=(-8, 158), lean=-6, bend=-14, look=-46,
@@ -529,6 +549,10 @@ def rigby(data, all_moves, boxes, body):
         helper['order'] = i
     slots, skins = [], {'default': {}}
     for part in data['parts']:
+        if 'instead' in part:
+            skins['default'][part['instead']][part['image']] = boxes[
+                part['image']]
+            continue
         clothes = part.get('name')
         name = (f'{clothes}_{part["bone"]}' if clothes else part['bone'])
         slot = {'name': name, 'bone': part['bone']}
@@ -541,6 +565,22 @@ def rigby(data, all_moves, boxes, body):
                   for name, move in all_moves.items()}
     animations['slash']['slots'] = {'sword': {'attachment': [
         {'name': 'sword'}]}}
+    images = {part.get('name', part['bone']): part['image']
+              for part in data['parts']}
+    for name, move in all_moves.items():
+        for number, one in enumerate(move['poses']):
+            before = move['poses'][number - 1].get('show') if number else None
+            if one.get('show') == before:
+                continue
+            for other, seen in (one.get('show') or before).items():
+                # What is there now: this one, or the usual one again
+                if seen:
+                    bone = next(part['instead'] for part in data['parts']
+                                if part.get('name') == other)
+                    animations[name].setdefault('slots', {}).setdefault(
+                        bone, {'attachment': []})['attachment'].append(
+                            {'time': one['time'], 'name': images[
+                                other if one.get('show') else bone]})
     animations['squat'] = squat(body, first)
     return {'skeleton': {'spine': '4.2.0', 'x': -80, 'y': 0, 'width': 200,
                          'height': 300, 'fps': 60},

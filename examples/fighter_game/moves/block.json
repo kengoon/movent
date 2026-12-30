@@ -67,6 +67,12 @@
     "belt_b": 0,
     "belt_c": 0,
     "belt_d": 0
+   },
+   "show": {
+    "hand_back": false,
+    "open_hand_back": true,
+    "hand_front": false,
+    "open_hand_front": true
    }
   },
   {
@@ -101,6 +107,12 @@
     "belt_b": 0,
     "belt_c": 0,
     "belt_d": 0
+   },
+   "show": {
+    "hand_back": false,
+    "open_hand_back": true,
+    "hand_front": false,
+    "open_hand_front": true
    }
   },
   {

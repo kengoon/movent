@@ -142,6 +142,9 @@ class Parcel:
                     pose['time'] / slower, self.before.length - 1e-5))[2]
                 if abs(speed) > .05:
                     new['travel'] = round(speed / slower, 1)
+            show = self.show(document, pose['time'])
+            if show:
+                new['show'] = show
             new['angles'] = {
                 name: round(pose['angles'][name] + turned[name], 2)
                 if name in turned else 0 for name in ours}
@@ -150,6 +153,27 @@ class Parcel:
             for pose in result:
                 pose.setdefault('travel', 0)
         return result
+
+    def show(self, document, time):
+        """The same pictures, if the fighter in the game has them"""
+        rigby, found, missing = document.character, {}, set()
+        ours = {(part['bone'], part['image'].split('/')[-1]):
+                part.get('name', part['bone']) for part in self.body.parts}
+        for name, seen in show_at(rigby, document.name, time).get(
+                'show', {}).items():
+            slot, _, picture = name.split('/', 2)
+            bone = next(one['bone'] for one in rigby.slots
+                        if one['name'] == slot)
+            if (bone, picture) in ours:
+                found.setdefault(slot, {})[ours[bone, picture]] = seen
+            elif seen:
+                missing.add(slot)
+                note = (f'The fighter in the game has no picture {picture} on '
+                        f'the bone {bone}, so the usual one stays.')
+                if note not in self.notes:
+                    self.notes.append(note)
+        return {name: seen for slot, show in found.items()
+                if slot not in missing for name, seen in show.items()}
 
     def send(self):
         """Writes it. The old move goes to moves/backup."""
@@ -188,6 +212,13 @@ def is_ours(file):
         return data.get('source') == SOURCE and not data.get('edited')
     except (OSError, ValueError, AttributeError):
         return False
+
+
+def show_at(rigby, move, time):
+    """The pictures that are different at this time of a move, for a pose"""
+    first, now = rigby.shown(), rigby.shown(move, time + 1e-4)
+    show = {name: name in now for name in sorted(first ^ now)}
+    return {'show': show} if show else {}
 
 
 class Family:
@@ -248,8 +279,14 @@ class Family:
 
     def pack_bones(self):
         data = short(self.rigby.skeleton)
+        first = self.rigby.shown()
+        usual = {name.split('/')[0]: name for name in first}
         for part in data['parts']:
             part['image'] = self.rename(part['image'])
+            slot, skin, _ = part['name'].split('/', 2)
+            if skin == 'default' and part['name'] not in first and (
+                    slot in usual):
+                part['instead'] = usual[slot]   # So Movent can offer it
         self.data = {'source': SOURCE, **data,
                      'areas': copy.deepcopy(self.document.areas)}
         self.skeleton = Skeleton(self.name, self.data)  # Is it correct?
@@ -257,7 +294,6 @@ class Family:
 
     def pack_moves(self):
         areas, used = {area['name'] for area in self.data['areas']}, set()
-        changing = {}
         for name, move in self.rigby.moves.items():
             # A name in Rigby2D can be anything, but this is a file
             simple = re.sub('[^a-z0-9_]+', '_', name.lower()).strip('_')
@@ -273,8 +309,10 @@ class Family:
                  if key != 'poses'})}
             if 'length' in move:
                 data['length'] = round(move['length'], 4)
-            data['poses'] = [short(pose) | {'time': round(pose['time'], 4)}
-                             for pose in move['poses']]
+            data['poses'] = [
+                short(pose) | {'time': round(pose['time'], 4)}
+                | show_at(self.rigby, name, pose['time'])
+                for pose in move['poses']]
             made = Move(simple, self.skeleton.bones, data)
             hit = self.document.extras['hits'].get(name)
             if hit and hit['with'] in areas and (
@@ -283,14 +321,7 @@ class Family:
             elif hit:
                 self.notes.append(f'{name} does not hit in the game: its '
                                   'settings do not fit any more')
-            for slot, keys in self.rigby.pictures.get(name, {}).items():
-                if keys:
-                    changing.setdefault(slot, []).append(simple)
             self.files[self.moves / f'{simple}.json'] = as_text(data)
-        for slot, moves in changing.items():
-            self.notes.append(
-                f'The picture of {slot} changes in {", ".join(moves)}. '
-                'Your game has to do that itself, with skeletons.show')
         self.gone = []
         for file in sorted(self.moves.glob('*.json')):
             if file in self.files:

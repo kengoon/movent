@@ -37,6 +37,7 @@ from kivy.core.clipboard import Clipboard
 from kivy.core.window import Window
 from kivy.lang import Builder
 from kivy.logger import Logger
+from kivy.metrics import dp
 from kivy.properties import (
     BooleanProperty, ListProperty, NumericProperty, StringProperty)
 from kivy.uix.boxlayout import BoxLayout
@@ -53,14 +54,15 @@ import hearing
 import send
 import settings
 import partner
+import pictures
 from areas import label, usual
 from asking import Finder
-from playing import Playing
+from playing import Playing, Row, report
 from splash import KickSplash
 from stage import Stage     # Used in the kv
 from widgets import (
-    HELP, LINE, Card, ColorsButton, Dialog, FileDialog, Item, mac, menu_bar,
-    open_window, theme)
+    HELP, LINE, Caption, Card, ColorsButton, Dialog, FileDialog, Item, Select,
+    mac, menu_bar, open_window, theme)
 
 SIZE, LEAST = (1280, 800), (1100, 640)      # Of the window
 
@@ -97,6 +99,7 @@ KINDS = {
     'rigby': ('From Rigby2D', 'bone', 'WARNING',
               'Watch the moves you made in Rigby2D, say when they hit, and '
               'send them to the game.')}
+NOTHING = 'Nothing'
 SPEEDS = {'Normal': 1, 'Half': .5, 'Slow': .2}
 HELP_GAME = """\
 [b]Make a move[/b]
@@ -501,6 +504,76 @@ Builder.load_string('''
                             tip: 'Only this pose: the front leg does what the back leg did'
                             on_release: root.swap_pose()
                     Section:
+                        title: 'Pictures'
+                        shown: root.has_dots
+                        opened: False
+                        BoxLayout:
+                            id: pictures
+                            orientation: 'vertical'
+                            size_hint_y: None
+                            height: self.minimum_height
+                            spacing: dp(6)
+                        Words:
+                            text: 'From this pose to the next one. For the whole move, choose all poses first.' if root.has_choices else 'For example, an open hand instead of a fist.'
+                        BoxLayout:
+                            orientation: 'vertical'
+                            size_hint_y: None
+                            height: self.minimum_height if root.look else 0
+                            opacity: 1 if root.look else 0
+                            disabled: not root.look
+                            spacing: dp(6)
+                            ValueBar:
+                                id: look_wide
+                                text: 'How long'
+                                unit: ' px'
+                                min: 4
+                                max: 200
+                                height: dp(theme.HEIGHT) if root.look else 0
+                                begin: root.begin_look
+                                on_change: root.turn_look(wide=args[1])
+                            ValueBar:
+                                id: look_x
+                                text: 'Along the bone'
+                                unit: ' px'
+                                min: -60
+                                max: 60
+                                step: .5
+                                digits: 1
+                                height: dp(theme.HEIGHT) if root.look else 0
+                                begin: root.begin_look
+                                on_change: root.turn_look(x=args[1])
+                            ValueBar:
+                                id: look_y
+                                text: 'To the side'
+                                unit: ' px'
+                                min: -60
+                                max: 60
+                                step: .5
+                                digits: 1
+                                height: dp(theme.HEIGHT) if root.look else 0
+                                begin: root.begin_look
+                                on_change: root.turn_look(y=args[1])
+                            FlatButton:
+                                text: 'Delete this picture...'
+                                icon: 'trash'
+                                size_hint_x: 1
+                                height: dp(28) if root.look else 0
+                                on_release: root.ask_delete_picture()
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(theme.HEIGHT)
+                            Caption:
+                                text: 'A new one for'
+                                size_hint_x: .55
+                            Select:
+                                id: new_for
+                        FlatButton:
+                            text: 'Choose a picture...'
+                            icon: 'picture'
+                            size_hint_x: 1
+                            tip: 'A PNG with a transparent background'
+                            on_release: root.ask_new_picture()
+                    Section:
                         title: 'The way to the next pose'
                         shown: root.has_dots
                         Choice:
@@ -607,6 +680,80 @@ Builder.load_string('''
                                     on_change: root.set_partner(where=args[1])
                             Words:
                                 text: root.partner_text
+                    Section:
+                        title: 'Several moves in a row'
+                        SwitchRow:
+                            text: 'Play them in a row'
+                            tip: 'For example: jab, cross, kick'
+                            active: root.in_row
+                            on_change: root.in_row = args[1]
+                        BoxLayout:
+                            orientation: 'vertical'
+                            size_hint_y: None
+                            height: self.minimum_height if root.in_row else 0
+                            opacity: 1 if root.in_row else 0
+                            disabled: not root.in_row
+                            spacing: dp(6)
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.in_row else 0
+                                opacity: 1 if root.in_row else 0
+                                disabled: not (root.in_row)
+                                Caption:
+                                    text: 'First'
+                                    size_hint_x: .55
+                                Select:
+                                    options: root.row_options
+                                    value: root.row[0]
+                                    height: dp(theme.HEIGHT) if root.in_row else 0
+                                    on_change: root.set_row(0, args[1])
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.in_row else 0
+                                opacity: 1 if root.in_row else 0
+                                disabled: not (root.in_row)
+                                Caption:
+                                    text: 'Then'
+                                    size_hint_x: .55
+                                Select:
+                                    options: root.row_options + ['Nothing']
+                                    value: root.row[1]
+                                    height: dp(theme.HEIGHT) if root.in_row else 0
+                                    on_change: root.set_row(1, args[1])
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.in_row and root.row[1] != 'Nothing' else 0
+                                opacity: 1 if root.in_row and root.row[1] != 'Nothing' else 0
+                                disabled: not (root.in_row and root.row[1] != 'Nothing')
+                                Caption:
+                                    text: 'Then'
+                                    size_hint_x: .55
+                                Select:
+                                    options: root.row_options + ['Nothing']
+                                    value: root.row[2]
+                                    height: dp(theme.HEIGHT) if root.in_row and root.row[1] != 'Nothing' else 0
+                                    on_change: root.set_row(2, args[1])
+                            BoxLayout:
+                                size_hint_y: None
+                                height: dp(theme.HEIGHT) if root.in_row and root.row[1] != 'Nothing' and root.row[2] != 'Nothing' else 0
+                                opacity: 1 if root.in_row and root.row[1] != 'Nothing' and root.row[2] != 'Nothing' else 0
+                                disabled: not (root.in_row and root.row[1] != 'Nothing' and root.row[2] != 'Nothing')
+                                Caption:
+                                    text: 'Then'
+                                    size_hint_x: .55
+                                Select:
+                                    options: root.row_options + ['Nothing']
+                                    value: root.row[3]
+                                    height: dp(theme.HEIGHT) if root.in_row and root.row[1] != 'Nothing' and root.row[2] != 'Nothing' else 0
+                                    on_change: root.set_row(3, args[1])
+                            SwitchRow:
+                                text: 'Go on right after the hit'
+                                tip: 'Or else, every move is played to its end'
+                                active: root.soon
+                                height: dp(28) if root.in_row else 0
+                                on_change: root.set_soon(args[1])
+                            Words:
+                                text: root.row_text
                     Section:
                         title: 'The whole move'
                         shown: root.can_edit
@@ -802,6 +949,13 @@ class Editor(BoxLayout):
     has_sword = BooleanProperty(False)
     ghosts = BooleanProperty(True)      # The poses before and after
     hears = BooleanProperty(True)       # A sound when it hits
+    in_row = BooleanProperty(False)     # Play several moves
+    row = ListProperty(['', NOTHING, NOTHING, NOTHING])
+    row_options = ListProperty()
+    row_text = StringProperty()
+    soon = BooleanProperty(False)       # The next one begins after the hit
+    look = StringProperty()     # The picture that this pose shows instead
+    has_choices = BooleanProperty(False)
     shows_areas = BooleanProperty(False)    # Then they can be dragged
     has_dots = BooleanProperty(True)        # You drag the pose
     moving_picture = BooleanProperty(False)
@@ -844,6 +998,8 @@ class Editor(BoxLayout):
         self.last_folder = str(pathlib.Path.home())
         can_edit = self.document.can_edit
         self.hearing = hearing.Hearing()
+        self.rows = {}      # The lists to choose pictures, by their place
+        self.look_at_row = Clock.create_trigger(self.write_row, .3)
         super().__init__(can_edit=can_edit, hears=settings.read().get(
             'hears') is not False, can_hold=can_edit and (
             'sword' in self.body.bones), **kwargs)
@@ -895,9 +1051,11 @@ class Editor(BoxLayout):
             self.document.poses[i])
 
     def shown(self):
-        """The parts that are seen now, or None for the usual ones"""
+        """The parts that are seen now, see editing.is_seen"""
+        if self.playing:
+            return self.played.shown(self.skin)
         if self.can_edit:
-            return None
+            return self.document.show_at(self.time)
         return self.document.character.shown(
             self.document.name, self.time, self.skin)
 
@@ -906,9 +1064,7 @@ class Editor(BoxLayout):
         shown, carry, seen = self.shown(), set(), set()
         for part in self.body.parts:
             carry.add(part['bone'])
-            if (part['name'] in shown if shown is not None
-                    else not part.get('hidden')
-                    or self.has_sword and part['bone'] == 'sword'):
+            if editing.is_seen(part, shown, self.has_sword):
                 seen.add(part['bone'])
         return [area for area in self.document.areas
                 if area['bone'] in seen or area['bone'] not in carry
@@ -962,6 +1118,9 @@ class Editor(BoxLayout):
             ids.power.value = min(POWERS, key=lambda text: abs(
                 POWERS[text] - hit['power']))
         self.show_partner()
+        self.show_pictures()
+        self.row_options = document.names()
+        self.look_at_row()
         self.find_picture()
         i = document.pose_near(self.time)
         self.title = f'{self.time:.2f} of {document.length:.2f} s' + (
@@ -1091,6 +1250,8 @@ class Editor(BoxLayout):
         self.stop()
         self.document.open(name)
         self.time, self.chosen = 0, []
+        if name not in self.row:
+            self.in_row = False
         count = len(self.document.poses)
         if self.can_edit:
             self.look_for_sword()
@@ -1887,14 +2048,17 @@ class Editor(BoxLayout):
             self.say('The pose is deleted. Undo brings it back.')
 
     def copy_pose(self):
-        self.clipboard = self.body.full(self.pose)
+        self.clipboard = self.body.full(self.pose) | {
+            'show': dict(self.document.show_at(self.time))}
         self.say('Copied. Go to another time, and paste it.')
 
     def paste_pose(self):
         if self.clipboard is None:
             self.say('Copy a pose first.', bad=True)
         elif self.begin_change():
-            self.pose.update(self.body.full(self.clipboard))
+            self.pose.pop('show', None)
+            self.pose.update(self.body.full(self.clipboard)
+                             | self.document.known(self.clipboard))
             self.say('Pasted.')
             self.show()
 
@@ -2008,12 +2172,16 @@ class Editor(BoxLayout):
         if self.playing:
             self.stop()
             return
+        try:
+            self.played = self.new_played()
+        except (OSError, ValueError, KeyError) as error:
+            self.say(str(error), bad=True)
+            return
         self.back = self.time
-        self.played = Playing(
-            self.document, self.partner if self.has_partner else None)
         self.time = self.ids.stage.way = 0
-        if self.hears and self.document.hit:
-            self.hearing.load(self.document.hit)
+        for piece in getattr(self.played, 'pieces', [self.played]):
+            if self.hears and piece.hit:
+                self.hearing.load(piece.hit)
         self.playing = True
 
     def stop(self):
@@ -2030,21 +2198,221 @@ class Editor(BoxLayout):
         played, stage = self.played, self.ids.stage
         played.step(min(dt, .05) * speed, hearing.EARLY * speed)
         if played.hits and self.hears:
-            self.hearing.play(self.document.hit)
+            self.hearing.play(played.hit)
         time = self.time = played.time
         edge = stage.width / stage.whole / 2 + 60
         if abs(played.way) > edge:
             played.way = -edge if played.way > 0 else edge
         stage.way = played.way
         stage.redraw()
-        self.ids.timeline.time = time
-        self.title = f'{time:.2f} of {self.document.length:.2f} s'
+        text = f'{min(time, played.length):.2f} of {played.length:.2f} s'
+        if played.name == self.document.name:
+            self.ids.timeline.time = min(time, played.length)
+        self.title = f'{played.name}   {text}' if self.in_row else text
+
+    # Several moves in a row
+
+    def row_names(self):
+        """The moves that are played, or None if it is only the open one"""
+        return [name for name in self.row if name != NOTHING
+                ] if self.in_row else None
+
+    def new_played(self):
+        other = self.partner if self.has_partner else None
+        names = self.row_names()
+        return Row(self.document, names, other, self.soon) if names else (
+            Playing(self.document, other))
+
+    def on_in_row(self, *_):
+        self.stop()
+        names, name = self.document.names(), self.document.name
+        if self.in_row and (name not in self.row or any(
+                one not in names for one in self.row_names())):
+            # Another one that hits, or else how he stands
+            others = [one for one in self.document.hits_with() if one != name]
+            others += [one for one in ['stand', *names] if one in names]
+            self.row = [name, others[0], NOTHING, NOTHING]
+        self.show()
+
+    def set_row(self, i, name):
+        self.stop()
+        row = [*self.row]
+        row[i] = name
+        # No holes
+        row = [one for one in row if one != NOTHING]
+        self.row = row + [NOTHING] * (4 - len(row))
+        self.show()
+
+    def set_soon(self, soon):
+        self.stop()
+        self.soon = soon
+        self.show()
+
+    def write_row(self, _):
+        """If they fit together, and what they hit. Only after a moment, so
+        that you can drag without waiting."""
+        if self.closed or self.playing or not self.in_row:
+            return
+        try:
+            row = self.new_played()
+            self.row_text = '\n'.join(report(row))
+        except (OSError, ValueError, KeyError) as error:
+            self.row_text = str(error)
+
+    # Pictures that change
+
+    def show_pictures(self):
+        """What this pose shows, and what it could show"""
+        if not self.can_edit:
+            return
+        choices, document = self.body.choices(), self.document
+        texts = {place: {self.choice_text(place, name): name
+                         for name in names}
+                 # Hands and feet first, and the front side before the back
+                 for place, names in sorted(choices.items(), key=lambda one: (
+                     'show' in one[1], 'back' in one[0]))}
+        ids = self.ids
+        if list(texts) != list(self.rows):
+            ids.pictures.clear_widgets()
+            self.rows = {}
+            for place in texts:
+                line = BoxLayout(size_hint_y=None, height=dp(theme.HEIGHT))
+                line.add_widget(Caption(text=label(place.split('/')[0]),
+                                        size_hint_x=.55))
+                self.rows[place] = Select()
+                self.rows[place].bind(
+                    on_change=lambda _, text, place=place: self.set_picture(
+                        place, text))
+                line.add_widget(self.rows[place])
+                ids.pictures.add_widget(line)
+        self.has_choices = bool(texts)
+        before = [i for i, pose in enumerate(document.poses)
+                  if pose['time'] <= self.time + .004]
+        self.look = ''
+        for place, names in texts.items():
+            now = document.picture(before[-1] if before else 0, place)
+            self.rows[place].options = list(names)
+            self.rows[place].value = self.choice_text(place, now)
+            if now not in ('', 'show', 'hide'):
+                self.look = self.look or next(
+                    name for name, seen in choices[place][now].items() if seen)
+        part = next((part for part in self.body.parts
+                     if part.get('name') == self.look), None)
+        if part:
+            ids.look_wide.value = part['width']
+            ids.look_x.value = part['x'] - part['width'] / 2
+            ids.look_y.value = part['y']
+        news = [label(name) for name in pictures.places(self.body)]
+        ids.new_for.options = news
+        if ids.new_for.value not in news:
+            ids.new_for.value = 'Hand' if 'Hand' in news else (
+                news[0] if news else '')
+
+    @staticmethod
+    def choice_text(place, name):
+        return {'': 'Usual', 'show': 'Is there', 'hide': 'Is away'}.get(
+            name, label(name))
+
+    def set_picture(self, place, text):
+        name = next(name for name in self.body.choices()[place]
+                    if self.choice_text(place, name) == text)
+        if self.begin_change():
+            for i in self.chosen or [self.document.pose_near(self.time)]:
+                self.document.set_picture(i, place, name)
+            self.say('These poses show it now.' if self.chosen else
+                     'It is like this from this pose to the next one.')
+        self.show()
+
+    def begin_look(self):
+        self.stop()
+        self.document.remember()
+        return bool(self.look)
+
+    def turn_look(self, **change):
+        if self.look:
+            self.document.set_look(self.look, **change)
+            self.show()
+
+    def ask_new_picture(self):
+        self.stop()
+        usual = next((image for name, image in pictures.places(
+            self.body).items() if label(name) == self.ids.new_for.value), None)
+        if usual is None:
+            return
+        popup = self.popup = FileDialog(
+            lambda path: Clock.schedule_once(
+                lambda _: self.ask_picture_name(usual, path)),
+            pictures.ENDINGS, self.last_folder,
+            title=f'A new picture for: {self.ids.new_for.value}')
+
+        def closed(*_):
+            if self.popup is popup:
+                self.popup = None
+        popup.bind(on_dismiss=closed)
+        popup.open()
+
+    def ask_picture_name(self, usual, path):
+        self.last_folder = str(pathlib.Path(path).parent)
+
+        def done(answer, name):
+            if answer != 'OK':
+                return None
+            try:
+                self.add_picture(usual, name, path)
+            except (OSError, ValueError, KeyError) as error:
+                return str(error)
+        self.ask(['OK', 'Go back'], done, with_field=True,
+                 title='What does it show?',
+                 text='One word is enough, for example open.\n\nThe picture '
+                      'goes into the game now. The files from before are kept '
+                      'in the folder backup.')
+
+    def add_picture(self, usual, name, path):
+        added = pictures.add(self.opened, usual, name, path)
+        self.images = self.opened.images()
+        self.document.looks_changed()
+        # So that you see it: the front side, if there are two
+        part = next((one for one in added if 'front' in one), added[0])
+        place = part.removeprefix(f'{name}_')
+        if self.begin_change():
+            self.document.set_picture(
+                self.document.pose_near(self.time), place, name)
+        self.show()
+        self.say(f'This pose shows {label(name).lower()} now. You can choose '
+                 'it in every pose, under Pictures.')
+
+    def ask_delete_picture(self):
+        self.stop()
+        name = self.look
+        _, names = pictures.same(self.body, name)
+        used = [file.stem for file in pictures.used_by(self.opened, names)]
+
+        def done(answer, _):
+            if answer != 'Delete':
+                return None
+            try:
+                pictures.remove(self.opened, name)
+            except (OSError, ValueError, KeyError) as error:
+                return str(error)
+            self.document.looks_changed()
+            self.ids.stage.redraw()
+            self.show()
+            self.say('The picture is gone. The files from before are in the '
+                     'folder backup.')
+        self.ask(['Delete', 'Go back'], done,
+                 title=f'Delete {label(name).lower()}?',
+                 text=('These moves show it, and will show the usual one '
+                       f'again: {", ".join(used)}.' if used else
+                       'No saved move shows it.')
+                 + ' You can not undo this here, but the files from before '
+                   'are kept in the folder backup.')
 
     # A GIF or a video
 
     def ask_film(self):
         self.stop()
         folder = film.folder(settings.read().get('films'))
+        names = self.row_names() or [self.document.name]
 
         def done(answer, name):
             if answer == 'Other folder...':
@@ -2056,13 +2424,13 @@ class Editor(BoxLayout):
                 file = film.free_name(folder, name, film.KINDS[answer])
                 try:
                     made = film.Film(self, file, self.hears)
-                except film.Problem as error:
+                except (film.Problem, OSError, ValueError, KeyError) as error:
                     return str(error)
                 # This one has to be closed first
                 Clock.schedule_once(lambda _: self.make_film(made))
         self.ask([*film.KINDS, 'Other folder...', 'Go back'], done,
-                 with_field=True, field=self.document.name,
-                 title=f'Save {self.document.name} as a GIF or a video',
+                 with_field=True, field='_'.join(names),
+                 title=f'Save {", ".join(names)} as a GIF or a video',
                  text=f'It goes into the folder {film.short(folder)}.\n\nA GIF plays '
                       'everywhere. A video is smoother, and has the sound of '
                       'the hit.')
@@ -2097,7 +2465,7 @@ class Editor(BoxLayout):
                     popup.text = f'{round(100 * part)} %'
                     if time.time() > end:
                         return True
-            except (film.Problem, OSError) as error:
+            except (film.Problem, OSError, ValueError) as error:
                 popup.dismiss()
                 self.say(str(error), bad=True)
                 return False

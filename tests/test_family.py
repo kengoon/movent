@@ -138,7 +138,7 @@ def test_what_you_should_know(document, game):
     text = '\n'.join(family.notes)
     assert 'Jump Kick! is jump_kick in the game' in text
     assert 'jab does not hit' in text
-    assert text.count('sword changes in') == 1
+    assert 'changes in' not in text     # The move shows it itself
 
 
 def test_a_game_with_other_folders(document, tmp_path):

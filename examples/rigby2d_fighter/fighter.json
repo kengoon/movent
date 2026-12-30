@@ -465,6 +465,12 @@
       "y": 0.0,
       "width": 27,
       "height": 18
+     },
+     "hand_open": {
+      "x": 12.5,
+      "y": -2.5,
+      "width": 37,
+      "height": 23
      }
     },
     "hair_a": {
@@ -625,6 +631,12 @@
       "y": 0.0,
       "width": 27,
       "height": 18
+     },
+     "hand_open": {
+      "x": 12.5,
+      "y": -2.5,
+      "width": 37,
+      "height": 23
      }
     }
    }
@@ -8887,6 +8899,32 @@
       {
        "time": 0.6,
        "value": 0.0
+      }
+     ]
+    }
+   },
+   "slots": {
+    "hand_back": {
+     "attachment": [
+      {
+       "time": 0.09,
+       "name": "hand_open"
+      },
+      {
+       "time": 0.6,
+       "name": "hand"
+      }
+     ]
+    },
+    "hand_front": {
+     "attachment": [
+      {
+       "time": 0.09,
+       "name": "hand_open"
+      },
+      {
+       "time": 0.6,
+       "name": "hand"
       }
      ]
     }

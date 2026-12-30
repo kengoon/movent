@@ -16,7 +16,7 @@ from kivy.metrics import dp
 from PIL import Image
 
 import hearing
-from playing import WAIT, Playing
+from playing import WAIT, Playing, Row
 from stage import Stage
 
 KINDS = {'GIF': '.gif', 'Video': '.mp4'}
@@ -29,7 +29,9 @@ NO_FFMPEG = ('For a video, the program ffmpeg is needed. On a Mac: brew install 
              'ffmpeg. A GIF works without it.')
 
 # Everything that is drawn at one moment
-Moment = namedtuple('Moment', 'time spots way other other_way hits')
+# hit: what hits just now, or None. shown: see editing.is_seen
+Moment = namedtuple(
+    'Moment', 'spots way shown other other_way other_shown hit')
 
 
 class Problem(Exception):
@@ -66,11 +68,13 @@ def free_name(folder, name, ending):
     return file
 
 
-def watch(document, partner, fps):
-    """All moments of the move"""
-    playing = Playing(document, partner)
-    in_place = document.loop and not partner
-    if document.loop:
+def watch(document, partner, fps, row=None, soon=False, skin='default'):
+    """All moments of the move, or of a row of moves"""
+    playing = Row(document, row, partner, soon) if row else (
+        Playing(document, partner))
+    loop = document.loop and not row
+    in_place = loop and not partner
+    if loop:
         count = max(round(document.length * fps), 2)
         dt = document.length / count
         if in_place:
@@ -78,20 +82,22 @@ def watch(document, partner, fps):
             for _ in range(count):
                 playing.step(dt)
     else:
-        count, dt = math.ceil((document.length + WAIT) * fps), 1 / fps
+        length = playing.seconds if row else document.length
+        count, dt = math.ceil((length + WAIT) * fps), 1 / fps
     moments = []
     for i in range(count):
         # The first picture is the start, if nothing was played before
         if i or in_place:
             playing.step(dt)
         else:
-            playing.hits = playing.impact == 0
-        if not document.loop and moments and playing.time < moments[-1].time:
+            playing.hits = not row and playing.impact == 0
+        if not loop and playing.rounds:
             break           # That is already the next round
         other = partner and partner.player
         moments.append(Moment(
-            playing.time, playing.spots, 0 if in_place else playing.way,
-            other and other.spots, other.way if other else 0, playing.hits))
+            playing.spots, 0 if in_place else playing.way, playing.shown(skin),
+            other and other.spots, other.way if other else 0,
+            other and partner.shown(), playing.hits and playing.hit or None))
     return moments
 
 
@@ -108,17 +114,16 @@ class Actor:
         self.has_partner = editor.has_partner
         self.partner = editor.partner if editor.has_partner else None
         self.can_edit = editor.can_edit
-        self.time, self.spots, self.moment = 0, {}, None
+        self.row = editor.row_names()
+        self.soon = editor.soon
+        self.spots, self.moment = {}, None
 
     def go(self, moment):
         self.moment = moment
-        self.time, self.spots = moment.time, moment.spots
+        self.spots = moment.spots
 
     def shown(self):
-        if self.can_edit:
-            return None
-        return self.document.character.shown(
-            self.document.name, self.time, self.skin)
+        return self.moment.shown
 
 
 class FilmStage(Stage):
@@ -139,7 +144,7 @@ class FilmStage(Stage):
     def draw_partner(self):
         partner, moment = self.editor.partner, self.editor.moment
         self.draw_body(moment.other, (1, 1, 1, 1), lambda x, y: self.beside(
-            *partner.place(x, y, moment.other_way)), partner.shown())
+            *partner.place(x, y, moment.other_way)), moment.other_shown)
 
     def edges(self, moments):
         """left, bottom, right and top of all that is ever seen"""
@@ -151,7 +156,7 @@ class FilmStage(Stage):
                 points += [(x + moment.way, y) for x, y in corners]
             if moment.other:
                 for _, corners in self.seen_parts(
-                        moment.other, actor.partner.shown(), False):
+                        moment.other, moment.other_shown, False):
                     points += [actor.partner.place(x, y, moment.other_way)
                                for x, y in corners]
         across, up = zip(*points)
@@ -200,7 +205,9 @@ class Film:
 
     def make(self):
         actor = self.actor
-        self.moments = watch(actor.document, actor.partner, self.fps)
+        self.moments = watch(
+            actor.document, actor.partner, self.fps, actor.row, actor.soon,
+            actor.skin)
         self.stage = FilmStage(editor=actor)
         self.stage.frame(self.moments, HEIGHT[self.ending] * SHARP)
         self.size = tuple(int(side) for side in self.stage.size)
@@ -260,14 +267,15 @@ class Film:
             self.program, '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt',
             'rgba', '-s', f'{w}x{h}', '-r', str(self.fps), '-i', '-']
         with tempfile.TemporaryDirectory() as place:
-            hits = [i for i, moment in enumerate(self.moments) if moment.hits]
+            hits = [(i / self.fps, moment.hit)
+                    for i, moment in enumerate(self.moments) if moment.hit]
             sound = []
             if self.with_sound and hits:
                 track = pathlib.Path(place) / 'hits.wav'
                 hearing.write_track(
-                    track, times * count / self.fps, self.actor.document.hit,
-                    [(i + again * count) / self.fps for again in range(times)
-                     for i in hits])
+                    track, times * count / self.fps,
+                    [(time + again * count / self.fps, hit)
+                     for again in range(times) for time, hit in hits])
                 command += ['-i', str(track)]
                 sound = ['-c:a', 'aac', '-b:a', '160k']
             look = (f'vflip,scale={w // SHARP}:{h // SHARP}:flags=lanczos:'
