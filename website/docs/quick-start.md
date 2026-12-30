@@ -5,6 +5,8 @@ You need Movent on your computer. If it isn't there yet, [install it](../install
 
 ## 1. Open the fighter
 
+Start Movent. With the app, click its icon. With Python, write this in the folder of Movent:
+
 ```bash
 python editor.py
 ```

@@ -10,11 +10,13 @@ Movent is a free pose editor for the [KivEnt](https://github.com/kivy/kivent) ga
 You drag dots. Your fighter punches, kicks and jumps. Your game plays it.
 
 [**Website**](https://kengoon.github.io/movent/) ·
+[**Download**](https://kengoon.github.io/movent/download/) ·
 [**Tutorials**](https://kengoon.github.io/movent/tutorials/) ·
 [**Docs**](https://kengoon.github.io/movent/docs/) ·
 [**Try her live**](https://kengoon.github.io/movent/demos/)
 
 [![Tests](https://github.com/kengoon/movent/actions/workflows/tests.yml/badge.svg)](https://github.com/kengoon/movent/actions/workflows/tests.yml)
+[![App](https://github.com/kengoon/movent/actions/workflows/app.yml/badge.svg)](https://github.com/kengoon/movent/actions/workflows/app.yml)
 ![Python 3.11 to 3.14](https://img.shields.io/badge/python-3.11%20to%203.14-3776ab)
 ![Kivy 2.3](https://img.shields.io/badge/kivy-2.3-ff7a3d)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2b8354)
@@ -78,6 +80,15 @@ between. This is a jump kick, made from nothing:
 
 ## Install it
 
+**[Download the app](https://kengoon.github.io/movent/download/)** for Mac, Windows or Linux. Everything is inside, so you don't
+need Python. The page says how to open it the first time.
+
+All versions are in the [releases](https://github.com/kengoon/movent/releases).
+
+### Or with Python
+
+This is for you if you want to change the code, or if your Mac has an Intel chip.
+
 You need [Python](https://www.python.org/downloads/) 3.11 to 3.14, and a C compiler, because one
 small part of Movent is built on your computer:
 
@@ -136,15 +147,15 @@ uv run --no-project python editor.py
 </details>
 
 <details>
-<summary><b>A real app for your Mac</b></summary>
+<summary><b>An icon for your own copy, on a Mac</b></summary>
 
-With Xcode on your Mac, this makes `Movent.app`, which you can double-click:
+With Xcode on your Mac, this makes a `Movent.app` that starts the code of this folder:
 
 ```bash
 python app/make.py
 ```
 
-It works only on the Mac that made it, because it starts the code of this folder.
+It works only on the Mac that made it. To give Movent to a friend, use the download.
 
 </details>
 
@@ -188,7 +199,7 @@ Movent never changes the files of Rigby2D. For now, Rigby2D is the only rig edit
 ## What comes next
 
 - [ ] Real work on Windows and Linux, and not only tests
-- [ ] A packed app that you install without Python
+- [ ] A signed app, so that your computer doesn't warn you
 
 Do you miss something else? [Tell me](https://github.com/kengoon/movent/issues).
 

@@ -7,7 +7,9 @@ description: Start Movent, watch a kick, and change one hand.
 
 ## Step 1: Start Movent
 
-Open a terminal in the folder `movent`, turn on the environment, and start it:
+**Do you have the app?** Click its icon, and go on below the picture.
+
+**With Python**, open a terminal in the folder `movent`, turn on the environment, and start it:
 
 ```bash
 source .venv/bin/activate

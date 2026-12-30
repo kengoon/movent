@@ -7,7 +7,14 @@ description: What Movent and this website know about you: nothing.
 - It never goes on the internet by itself.
 - Your photos and videos stay on your computer, in the folder `behind`. They are never in a GIF or a video that you save.
 
-These files are on your computer, in the folder of Movent:
+These files are on your computer. If you started Movent with Python, they are in its folder. The app has them here:
+
+| Your computer | Folder |
+|---|---|
+| Mac | `Library/Application Support/Movent` in your home folder |
+| Windows | `%APPDATA%\Movent` |
+| Linux | `~/.local/share/Movent` |
+
 
 | File or folder | What is in it |
 |---|---|
@@ -24,6 +31,7 @@ You can delete them. Then Movent forgets these things.
 - It has no cookies, no ads and no counters.
 - It loads nothing from other websites.
 - Your browser remembers if you like it light or dark.
+- The download page looks at the name of your browser to see which computer you have. That stays in your browser too.
 - The search works in your browser. What you write there isn't sent anywhere.
 
 The website is on GitHub Pages. GitHub can see your IP address, as with every website, and says more in

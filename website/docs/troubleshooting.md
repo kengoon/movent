@@ -35,6 +35,15 @@ The [C compiler](../installation/#the-c-compiler) is missing.
 Have you moved the folder? Make the app again with `python app/make.py`. If that doesn't help, start `python editor.py` in the
 terminal. There you see what is wrong.
 
+### My computer says that it can't check the app
+
+The app isn't signed. [Here](../installation/#is-it-safe) is why, and how you open it.
+
+### The app doesn't start
+
+Look into the newest file in the folder `.kivy/logs` in your home folder. The last lines say what is wrong.
+[Send them to me](https://github.com/kengoon/movent/issues), please. On Linux, the app needs OpenGL: `sudo apt install libgl1 libegl1`.
+
 ## In Movent
 
 ### I can't drag the dots

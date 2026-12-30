@@ -12,6 +12,27 @@ They open small windows for a moment. Your settings and your drafts are not touc
 
 `test_player.py` checks that the website shows her moves like KivEnt. It needs [Node](https://nodejs.org), and is left out without it.
 
+## Build the app
+
+```bash
+python -m pip install kivyforge
+python app/build.py
+```
+
+- [KivyForge](https://github.com/ElliotGarbus/kivyforge) puts Movent, Python and all packages into one app. It needs Python 3.13 or newer, and the
+  environment of Movent needs Python 3.14 for this.
+- `app/build.py` makes it for your own computer: a `.dmg`, a setup file or an AppImage. You find it in `app/ready`.
+- On Windows, you also need [Inno Setup](https://jrsoftware.org/isinfo.php). On Linux, you need Docker, and `cibuildwheel` from pip.
+
+## Make a release
+
+1. On GitHub, open **Releases**, and click **Draft a new release**.
+2. Make a tag with the version, for example `v1.0`. Write what is new.
+3. Click **Publish release**.
+
+GitHub builds the app for Mac, Windows and Linux, and tries each one. If all three work, it adds them to the release, and the website
+gets the new links. A **pre-release** gets its apps too, but the website keeps the version before.
+
 ## The files
 
 | File | What it does |
@@ -35,6 +56,8 @@ They open small windows for a moment. Your settings and your drafts are not touc
 | `widgets/` | Buttons, lists, dialogs and the timeline |
 | `kivent_skeleton/` | The bones for KivEnt, in Cython |
 | `examples/make_fighter.py` | Draws the example fighter, and writes her moves |
+| `places.py` | Where the settings and the characters are |
+| `app/build.py` | Builds the app for the computer it runs on |
 | `icon/make.py`, `sounds/make.py` | Make the icon and the sounds |
 | `website/` | This website |
 

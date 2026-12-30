@@ -27,7 +27,7 @@ document.documentElement.dataset.look = look || (matchMedia('(prefers-color-sche
 <header class="top"><div class="wrap">
   <a class="logo" href="{{ root }}"><img src="{{ root }}static/icon.png" width="36" height="36" alt="">Movent</a>
   <nav id="nav" aria-label="Pages">
-    {% for name, to in [('Features', 'features/'), ('Tutorials', 'tutorials/'), ('Docs', 'docs/'), ('Demos', 'demos/'), ('Works with', 'works-with/'), ('Roadmap', 'roadmap/'), ('Devlog', 'blog/')] %}
+    {% for name, to in [('Features', 'features/'), ('Tutorials', 'tutorials/'), ('Docs', 'docs/'), ('Demos', 'demos/'), ('Download', 'download/'), ('Works with', 'works-with/'), ('Roadmap', 'roadmap/'), ('Devlog', 'blog/')] %}
     <a href="{{ root }}{{ to }}"{% if address.startswith(to) %} aria-current="page"{% endif %}>{{ name }}</a>
     {% endfor %}
   </nav>
@@ -48,13 +48,14 @@ document.documentElement.dataset.look = look || (matchMedia('(prefers-color-sche
       <p>The name is Move + KivEnt. It is free, and its code is open under the MIT license.</p>
     </div>
     <div><h2>Learn</h2><a href="{{ root }}tutorials/">Tutorials</a><a href="{{ root }}docs/">Docs</a><a href="{{ root }}demos/">Demos</a><a href="{{ root }}docs/troubleshooting/">Something doesn't work</a></div>
-    <div><h2>Movent</h2><a href="{{ root }}features/">Features</a><a href="{{ root }}compare/">Movent and Rigby2D</a><a href="{{ root }}roadmap/">Roadmap</a><a href="{{ root }}blog/">Devlog</a><a href="{{ root }}brand/">Icon and colors</a></div>
+    <div><h2>Movent</h2><a href="{{ root }}download/">Download</a><a href="{{ root }}features/">Features</a><a href="{{ root }}compare/">Movent and Rigby2D</a><a href="{{ root }}roadmap/">Roadmap</a><a href="{{ root }}blog/">Devlog</a><a href="{{ root }}brand/">Icon and colors</a></div>
     <div><h2>Elsewhere</h2><a href="{{ repo }}">Movent on GitHub</a><a href="{{ repo }}/issues">Report a bug, or an idea</a><a href="https://github.com/kivy/kivent">KivEnt</a><a href="https://rigby2d.com">Rigby2D</a><a href="https://chat.kivy.org">Chat with Kivy people</a></div>
   </div>
   <p class="last">© {{ year }} Kenechukwu Akubue. Movent is made for KivEnt, but it isn't an official part of KivEnt, Kivy or Rigby2D.</p>
 </div></footer>
 <dialog id="search" aria-label="Search"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off"><div id="found"></div></dialog>
 {% block scripts %}{% endblock %}
+<script src="{{ root }}static/download.js"></script>
 <script src="{{ root }}static/site.js"></script>
 </body>
 </html>

@@ -8,10 +8,10 @@
       <h1>Make your fighters <em>move.</em></h1>
       <p class="lead">Drag dots. Your fighter punches, kicks and jumps. Your KivEnt game plays it.</p>
       <div class="buttons">
-        <a class="button main" href="{{ root }}docs/installation/">Get Movent</a>
+        <a class="button main" href="{{ root }}download/"{% if release %}{% for system, app in release.apps.items() %} data-{{ system }}="{{ app.link }}"{% endfor %}{% endif %}>Get Movent</a>
         <a class="button" href="{{ root }}tutorials/jump-kick/">Make a jump kick</a>
       </div>
-      <p class="small">Free and open. For Mac, Windows and Linux, with Python 3.11 to 3.14.</p>
+      <p class="small">Free and open. For Mac, Windows and Linux. {% if release %}Version {{ release.version }}: <a href="{{ root }}download/">other computers, and how to open it</a>.{% endif %}</p>
     </div>
     <div class="show">
       <div class="sun"></div>
@@ -99,7 +99,7 @@
 <section class="part end"><div class="wrap">
   <h2>Now it is your turn</h2>
   <p class="lead">Movent comes with a fighter who already knows eleven moves.</p>
-  <div class="buttons"><a class="button main" href="{{ root }}docs/installation/">Get Movent</a><a class="button" href="{{ root }}demos/">Play with her first</a></div>
+  <div class="buttons"><a class="button main" href="{{ root }}download/"{% if release %}{% for system, app in release.apps.items() %} data-{{ system }}="{{ app.link }}"{% endfor %}{% endif %}>Get Movent</a><a class="button" href="{{ root }}demos/">Play with her first</a></div>
 </div></section>
 {% endblock %}
 {% block scripts %}<script src="{{ root }}static/player.js"></script>{% endblock %}

@@ -12,10 +12,12 @@ import functools
 import html
 import http.server
 import json
+import os
 import pathlib
 import re
 import shutil
 import sys
+import urllib.request
 from html.parser import HTMLParser
 
 import jinja2
@@ -26,6 +28,9 @@ ROOT = HERE.parent
 GAME = ROOT / 'examples/fighter_game'
 URL = 'https://kengoon.github.io/movent/'
 REPO = 'https://github.com/kengoon/movent'
+# The files of a release, see app/build.py
+APPS = {'mac': 'Movent-Mac.dmg', 'windows': 'Movent-Windows.exe',
+        'linux': 'Movent-Linux.AppImage'}
 
 # The pages of the docs, in the order of the list on the left
 DOCS = [
@@ -50,6 +55,8 @@ PAGES = [
      'your fighter punches, kicks and jumps.'),
     ('features', 'features/', 'Features',
      'Everything Movent can do, with pictures.'),
+    ('download', 'download/', 'Download Movent',
+     'The free app for Mac, Windows and Linux.'),
     ('demos', 'demos/', 'Demos',
      'Play the moves of the example fighter in your browser, and drag her '
      'arms and legs.'),
@@ -137,8 +144,8 @@ def read(file):
 
 
 class Site:
-    def __init__(self, target, url):
-        self.target, self.url = target, url
+    def __init__(self, target, url, release):
+        self.target, self.url, self.release = target, url, release
         self.jinja = jinja2.Environment(
             loader=jinja2.FileSystemLoader(HERE / 'templates'),
             autoescape=False, undefined=jinja2.StrictUndefined,
@@ -152,7 +159,7 @@ class Site:
         made = self.jinja.get_template(f'{template}.html').render(
             root=root, title=title, description=description, repo=REPO,
             url=self.url, address=address, year=datetime.date.today().year,
-            text=text, **more)
+            text=text, release=self.release, **more)
         # In Markdown, {root} is the first page
         made = made.replace('{root}', root)
         file = self.target / address
@@ -182,11 +189,41 @@ def fighter():
                       for file in sorted((GAME / 'moves').glob('*.json'))}}
 
 
-def build(target, url=URL):
+def newest():
+    """The newest release on GitHub that has the app for every computer. None if
+    there is none yet, or if this computer is offline."""
+    ask = urllib.request.Request(
+        REPO.replace('github.com', 'api.github.com/repos') + '/releases',
+        headers={'Accept': 'application/vnd.github+json'})
+    if os.environ.get('GITHUB_TOKEN'):
+        ask.add_header('Authorization', f'Bearer {os.environ["GITHUB_TOKEN"]}')
+    try:
+        with urllib.request.urlopen(ask, timeout=20) as answer:
+            releases = json.load(answer)
+    except (OSError, ValueError) as error:
+        if 'CI' in os.environ:      # Better no new website than no downloads
+            sys.exit(f'GitHub does not tell the releases: {error}')
+        print(f'The releases are not known: {error}')
+        return None
+    for one in releases:
+        files = {file['name']: file for file in one['assets']}
+        # Right after a release, its apps are still being built
+        if not (one['draft'] or one['prerelease']) and all(
+                name in files for name in APPS.values()):
+            return {'version': one['tag_name'].removeprefix('v'),
+                    'page': one['html_url'], 'apps': {
+                        system: {
+                            'link': files[name]['browser_download_url'],
+                            'size': f'{files[name]["size"] / 1e6:.0f} MB'}
+                        for system, name in APPS.items()}}
+    return None
+
+
+def build(target, url=URL, release=None):
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
-    site = Site(target, url)
+    site = Site(target, url, release)
     shutil.copytree(HERE / 'static', target / 'static')
     shutil.copytree(HERE / 'media', target / 'media')
     shutil.copy(ROOT / 'icon/movent.png', target / 'static/icon.png')
@@ -320,7 +357,7 @@ def main():
     parser.add_argument('--port', type=int, default=8000)
     parser.add_argument('--out', type=pathlib.Path, default=HERE / '_site')
     args = parser.parse_args()
-    site = build(args.out)
+    site = build(args.out, release=newest())
     wrong = check(args.out.resolve())
     if wrong:
         sys.exit('These links go nowhere:\n' + '\n'.join(sorted(set(wrong))))
