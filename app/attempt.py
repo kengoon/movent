@@ -11,6 +11,21 @@ from places import GAMES, OWN
 PLACE = pathlib.Path(os.environ['MOVENT_TRY'])
 
 
+def window():
+    """What is in the window. It is drawn again, because on Windows nothing is
+    left of the last picture."""
+    from kivy.core.window import Window
+    from kivy.graphics.opengl import (
+        GL_RGBA, GL_UNSIGNED_BYTE, glFinish, glReadPixels)
+    from PIL import Image
+    Window.dispatch('on_draw')
+    glFinish()
+    w, h = (int(side) for side in Window.size)
+    picture = Image.frombytes('RGBA', (w, h), bytes(
+        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE)))
+    return picture.convert('RGB').transpose(Image.FLIP_TOP_BOTTOM)
+
+
 def story(app):
     """One yield is one frame"""
     began = time.monotonic()
@@ -31,12 +46,15 @@ def story(app):
     assert 'open_hand_front' in saved, 'The move was not saved'
     assert (OWN / 'recent.json').is_file()
     if os.environ.get('KIVY_GL_BACKEND') != 'mock':     # It draws nothing
-        from kivy.core.window import Window
         import film
         yield from film.Film(editor, PLACE / 'jab.gif').make()
         assert (PLACE / 'jab.gif').stat().st_size > 10_000
         yield
-        Window.screenshot(str(PLACE / 'window.png'))
+        picture = window()
+        picture.save(PLACE / 'window.png')
+        # A black window has one color
+        colors = len(picture.getcolors(1 << 24))
+        assert colors > 200, f'The window has only {colors} colors'
 
 
 def start(App):
