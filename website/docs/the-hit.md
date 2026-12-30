@@ -47,6 +47,18 @@ the middle of one fighter to the middle of the other one. If your game shows the
 On its way up, the foot comes past the belly. If the red part has already begun, that is a hit. Drag the left end of the red
 part a bit to the right.
 
+## The sound
+
+Press <kbd>Space</kbd>. When the move hits, you hear it. So you notice at once if the hit comes too early or too late.
+
+- A hand or a foot sounds like a deep punch, and the sword sounds like metal.
+- **Light** is quiet, and **Very hard** is loud.
+- Is the other fighter there? Then you hear it only if the move reaches them. No sound means that it misses.
+
+You don't want it? Turn off **Sound when it hits** under **The hit**. Movent remembers it.
+
+The sound is only in Movent, and in [a video that you save](../gif-or-video/). Your game plays its own sounds.
+
 ## What is saved
 
 Movent writes this into the file of the move:

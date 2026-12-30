@@ -47,6 +47,8 @@ between. This is a jump kick, made from nothing:
 | **Go closer** | Turn the mouse wheel, and small things such as fists are easy to drag. |
 | **Change several poses at once** | Choose some diamonds with Shift. What you change in one pose, changes in all of them. |
 | **Say when it hits** | Choose the hand, the foot or the sword, and how hard it is. Your game reads it from the same file. |
+| **Hear it hit** | A deep punch, or the metal of the sword, exactly when the move reaches. |
+| **Show it to others** | Save a move as a GIF or a video with two clicks. |
 | **Copy a real move** | Put a video behind your fighter, and drag the dots onto the person. |
 | **Touch areas** | Say where the body can be hit: drag simple shapes on the fighter. |
 | **Bring your Rigby2D character** | Open the export, add the hits and the touch areas, and send everything to your game with one click. |
@@ -202,6 +204,7 @@ python -m pytest tests
 | `editor.py`, `stage.py` | The window, and the fighter in the middle |
 | `editing.py` | Poses, undo and saving, without a window |
 | `partner.py` | The other fighter, and if a move reaches |
+| `playing.py`, `hearing.py`, `film.py` | Play a move, its sound, and save it as a GIF or a video |
 | `rigby2d.py`, `rig.py`, `extras.py`, `send.py` | Everything for characters from Rigby2D |
 | `widgets/` | Buttons, lists and the timeline. They only need Kivy, and you can [use them in your own tools](widgets/README.md). |
 | `kivent_skeleton/` | The bone system for KivEnt |

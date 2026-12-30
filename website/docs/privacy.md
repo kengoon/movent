@@ -5,13 +5,13 @@ description: What Movent and this website know about you: nothing.
 
 - It sends nothing. There is no account, and nothing counts what you do.
 - It never goes on the internet by itself.
-- Your photos and videos stay on your computer, in the folder `behind`.
+- Your photos and videos stay on your computer, in the folder `behind`. They are never in a GIF or a video that you save.
 
 These files are on your computer, in the folder of Movent:
 
 | File or folder | What is in it |
 |---|---|
-| `settings.json` | Your game, and light or dark |
+| `settings.json` | Your game, light or dark, the sound, and the folder for your films |
 | `recent.json` | The characters you opened |
 | `places.json` | Where the files of your characters are |
 | `drafts/` | Work that isn't saved yet |

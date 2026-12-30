@@ -166,12 +166,14 @@ class Studio:
         send.choose_game(self.home / 'fighter_game')
 
         import editor
+        import hearing
         from kivy.clock import Clock
         from splash import KickSplash
         from widgets import Splash, Tip
         # Your own mouse could be above a button
         Tip.soon = lambda *_: None
         Splash.volume, KickSplash.sounds = 0, {}
+        hearing.Hearing.play = lambda *_: None
         self.camera, self.mouse = Camera(), Mouse()
         self.app = editor.EditorApp(folder and self.home / folder, name)
         self.start = start
@@ -392,6 +394,26 @@ def ways():
         line = ids.timeline
         shot('part_ways', (0, 1 - (line.y + line.height) / h, 1,
                            1 - line.y / h))
+    Studio('fighter_game').record(story)
+
+
+@scene
+def gif():
+    """The question, and a GIF that Movent has made"""
+    def story(studio, editor):
+        import film
+        import settings
+        yield from wait(.5)
+        (studio.home.parent / 'Movies').mkdir()
+        editor.ask_film()
+        yield from wait(.5)
+        studio.camera.picture('ask_film')
+        editor.popup.dismiss()
+        editor.has_partner = True
+        yield from wait(.2)
+        for _ in film.Film(editor, MEDIA / 'saved_kick.gif').make():
+            pass
+        settings.write(films=None)
     Studio('fighter_game').record(story)
 
 

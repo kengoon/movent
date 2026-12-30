@@ -29,7 +29,7 @@ The menu bar at the top of the screen has the important buttons too:
 | **Movent** | Settings: light, dark, or like the computer |
 | **File** | Open another character, save, send to the game |
 | **Edit** | Undo, redo, copy and paste a pose, choose all poses |
-| **Move** | Play, make a new move, copy, rename and delete it, add and delete a pose |
+| **Move** | Play, make a new move, copy, rename and delete it, add and delete a pose, save it as a GIF or a video |
 | **View** | Bigger, smaller, show everything |
 | **Help** | How does it work? |
 

@@ -54,6 +54,16 @@ You changed one pose, and another one comes right after it. Look at the diamonds
 
 Movent needs [ffmpeg](../installation/#for-videos-ffmpeg) for videos. Start Movent again after you have installed it.
 
+### I can't save a video
+
+That needs [ffmpeg](../installation/#for-videos-ffmpeg) too. A GIF works without it.
+
+### I don't hear the hit
+
+- Is **Sound when it hits** on? It is on the right, under **The hit**.
+- Is there a red part in the timeline? Without it, nothing hits.
+- Is the other fighter there? If the move doesn't reach them, there is no sound.
+
 ### Some buttons are grey
 
 You can't use them now. For example, **Paste** needs a pose that you have copied before.

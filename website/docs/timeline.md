@@ -61,6 +61,7 @@ under [The way to the next pose](../settings/#the-way-to-the-next-pose).
 | **Arrows** | Go to the pose before, or to the next one |
 | **Play** | Plays the move. Click again to stop. |
 | **Slow, Half, Normal** | How fast it plays. It only changes what you see, and not the move. |
+| **Strip of film** | [Saves the move as a GIF or a video](../gif-or-video/) |
 
 ## The first and the last pose
 

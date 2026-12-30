@@ -121,7 +121,8 @@ python app/make.py
 
 ## For videos: ffmpeg
 
-You only need it if you want to [copy moves from a video](../photo-or-video/).
+You only need it if you want to [copy moves from a video](../photo-or-video/), or [save a move as a video](../gif-or-video/).
+A GIF works without it.
 
 | Your computer | Command |
 |---|---|
