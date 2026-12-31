@@ -1,0 +1,59 @@
+[build-system]
+requires = [
+    "setuptools>=77",
+    "cython>=3",
+    "kivy>=2.3.1,<3",
+    "kivent-core",
+    "kivy_deps.glew_dev; sys_platform == 'win32'",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "movent"
+version = "0.1.1"
+description = "The pose editor for KivEnt"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "kivy>=2.3.1,<3",
+    "kivent-core",
+    "pillow",
+    "six",
+]
+
+[project.optional-dependencies]
+# To change Movent, and run its tests
+dev = ["pytest"]
+# To build the installed app, see app/build.py
+app = [
+    "kivyforge==0.1.4; python_version >= '3.14'",
+    "cibuildwheel==4.4.0; sys_platform == 'linux'",
+]
+
+[project.scripts]
+movent = "movent.start:main"
+
+[project.urls]
+Homepage = "https://kengoon.github.io/movent/"
+Source = "https://github.com/kengoon/movent"
+
+# KivEnt 3 isn't on PyPI yet. uv reads its address here, and pip needs it in
+# the command.
+[[tool.uv.index]]
+name = "kivent"
+url = "https://kengoon.github.io/kivent/simple/"
+explicit = true
+
+[tool.uv]
+# The newest test build of KivEnt sometimes misses a computer for some hours.
+# Then uv takes the one before.
+required-environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.uv.sources]
+kivent-core = { index = "kivent" }

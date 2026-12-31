@@ -2,7 +2,8 @@
 Mac, a setup file on Windows, and an AppImage on Linux. You find it in
 app/ready/.
 
-    python -m pip install -r requirements.txt kivyforge
+    python -m pip install --extra-index-url \\
+        https://kengoon.github.io/kivent/simple/ ".[app]"
     python app/build.py --version 1.0
 
 Python and all packages are in the app, so nothing else has to be installed.
@@ -15,15 +16,12 @@ import pathlib
 import shutil
 import subprocess
 import sys
-import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 READY = HERE / 'ready'
 SYSTEM = {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux')
 KIVENT = 'https://kengoon.github.io/kivent/simple/'
-# Files of the repository that the app doesn't need
-NOT_NEEDED = {'setup.py'}
 
 
 def run(*command, **more):
@@ -38,35 +36,18 @@ def fresh(folder):
 
 
 def collect():
-    """Puts all files of the app into app/src/"""
+    """What KivyForge starts, and the icon"""
     source = fresh(HERE / 'src')
-    for file in ROOT.glob('*.py'):
-        if file.name not in NOT_NEEDED:
-            shutil.copy(file, source)
     for name in 'main.py', 'attempt.py':
         shutil.copy(HERE / name, source)
-    shutil.copytree(ROOT / 'widgets', source / 'widgets',
-                    ignore=shutil.ignore_patterns('__pycache__', '.DS_Store'))
-    (source / 'icon').mkdir()
-    shutil.copy(ROOT / 'icon/movent.png', source / 'icon')
     shutil.copy(ROOT / 'icon/movent.png', HERE)
-    (source / 'sounds').mkdir()
-    for file in (ROOT / 'sounds').glob('*.wav'):
-        shutil.copy(file, source / 'sounds')
-    # As a .zip, because the app is changed by nobody, and the examples are.
-    # places.py unpacks them at the first start.
-    listed = subprocess.run(
-        ['git', 'ls-files', 'examples/fighter_game', 'examples/rigby2d_fighter'],
-        cwd=ROOT, check=True, capture_output=True, text=True).stdout.split('\n')
-    with zipfile.ZipFile(source / 'examples.zip', 'w',
-                         zipfile.ZIP_DEFLATED) as examples:
-        for name in filter(None, listed):
-            examples.write(ROOT / name, name.removeprefix('examples/'))
 
 
-def build_bones():
-    """The bones of KivEnt, with everything that Movent needs"""
+def build_movent():
+    """Movent as a wheel, the same that pip installs"""
     wheels = fresh(HERE / 'wheels')
+    # Files of an older build would stay in the wheel
+    shutil.rmtree(ROOT / 'build', ignore_errors=True)
     if SYSTEM == 'linux':
         # In a container with an old Linux, so it runs on many others
         run(sys.executable, '-m', 'cibuildwheel', '--platform', 'linux',
@@ -74,13 +55,12 @@ def build_bones():
                 **os.environ, 'CIBW_BUILD': 'cp314-manylinux_x86_64',
                 'CIBW_MANYLINUX_X86_64_IMAGE': 'manylinux_2_28',
                 'CIBW_BEFORE_ALL': 'dnf install -y mesa-libGL-devel',
-                'CIBW_BEFORE_BUILD': 'pip install -r requirements.txt && pip '
-                                     f'install --index-url {KIVENT} kivent-core',
-                'CIBW_BUILD_FRONTEND': 'pip; args: --no-build-isolation --no-deps',
-                'CIBW_ENVIRONMENT': 'KIVY_NO_ARGS=1'})
+                'CIBW_BUILD_FRONTEND': 'pip',
+                'CIBW_ENVIRONMENT': f'KIVY_NO_ARGS=1 '
+                                    f'PIP_EXTRA_INDEX_URL={KIVENT}'})
     else:
-        run(sys.executable, '-m', 'pip', 'wheel', '--no-build-isolation',
-            '--no-deps', '--wheel-dir', wheels, ROOT,
+        run(sys.executable, '-m', 'pip', 'wheel', '--no-deps',
+            '--extra-index-url', KIVENT, '--wheel-dir', wheels, ROOT,
             env={'MACOSX_DEPLOYMENT_TARGET': '11.0', **os.environ})
 
 
@@ -125,7 +105,7 @@ def main():
     parser.add_argument('--version', default='0.0.0')
     version = parser.parse_args().version.removeprefix('v')
     collect()
-    build_bones()
+    build_movent()
     forge('lock')
     [app] = forge('package', '--app-version', version)
     file = wrap(app, version)

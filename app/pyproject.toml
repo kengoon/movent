@@ -1,4 +1,5 @@
-# The installed app of Movent. build.py uses it with KivyForge:
+# How KivyForge packs the installed app. build.py uses it. What Movent itself
+# needs is in the other pyproject.toml.
 # https://elliotgarbus.github.io/kivyforge/
 
 [project]
@@ -11,7 +12,7 @@ dependencies = [
     "pillow>=11",
     "six",
     "kivent-core",
-    "kivent-skeleton",      # The one in this repository, built by build.py
+    "movent",       # The one in this repository, built by build.py
 ]
 
 [tool.kivy]

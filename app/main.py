@@ -1,18 +1,11 @@
 """The start of the installed app, see build.py"""
 import os
-import sys
 
-os.environ['MOVENT_APP'] = '1'
-os.environ.setdefault('KIVY_NO_ARGS', '1')
-
-import places  # noqa: E402
-
-places.prepare()
-
-from editor import EditorApp  # noqa: E402
+from movent import start
 
 if 'MOVENT_TRY' in os.environ:
+    app = start.app()
     import attempt
-    attempt.start(EditorApp)
+    attempt.start(app)
 else:
-    EditorApp(*sys.argv[1:3]).run()
+    start.main()

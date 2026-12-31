@@ -54,9 +54,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential libgl1-mesa-dev \
             libgl1-mesa-dri libmtdev1 xvfb
-          python -m pip install -r requirements.txt pytest
-          python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
-          python setup.py build_ext --inplace
+          python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[dev]"
       - name: Compare the player with KivEnt, and try the download page
         run: xvfb-run -a -s '-screen 0 1600x1200x24' python -m pytest tests/test_player.py tests/test_download.py -v --tb=short
 

@@ -1,12 +1,16 @@
 import sys
+from importlib.metadata import files
 from os import environ
 from os.path import exists, join
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 environ['KIVY_NO_ARGS'] = '1'       # The options are for this file, not for Kivy
 
 import kivy  # noqa: E402
 from Cython.Build import cythonize  # noqa: E402
 from setuptools import Extension, setup  # noqa: E402
+from setuptools.command.build_py import build_py  # noqa: E402
 
 platform = sys.platform
 cstdarg = '-std=gnu99'
@@ -46,6 +50,12 @@ elif exists('/usr/lib/arm-linux-gnueabihf/libMali.so'):
 elif platform == 'win32':
     cstdarg = '-std=gnu99'
     libraries = ['opengl32', 'glu32', 'glew32']
+    # pip builds in a folder of its own, where the compiler doesn't look
+    for file in files('kivy_deps.glew_dev') or ():
+        if file.name == 'glew.h':
+            global_include_dirs.append(str(file.locate().resolve().parents[1]))
+        elif file.name == 'glew32.lib':
+            library_dirs.append(str(file.locate().resolve().parent))
 elif platform.startswith('freebsd'):
     localbase = environ.get('LOCALBASE', '/usr/local')
     global_include_dirs = [join(localbase, 'include')]
@@ -107,13 +117,42 @@ skeleton_extensions = build_extensions_for_modules_cython(
     skeleton_extensions, skeleton_modules
 )
 
+
+
+class BuildFiles(build_py):
+    """Adds the examples as a .zip. Nobody changes the files of an installed
+    program, but the examples are there to be changed. places.py unpacks them
+    at the first start."""
+
+    def run(self):
+        super().run()
+        if self.editable_mode:
+            return
+        examples = Path(__file__).resolve().parent / 'examples'
+        target = Path(self.build_lib, 'movent/examples.zip')
+        with ZipFile(target, 'w', ZIP_DEFLATED) as packed:
+            for name in 'fighter_game', 'rigby2d_fighter':
+                for file in sorted((examples / name).rglob('*')):
+                    if file.is_file() and '__pycache__' not in file.parts and (
+                            file.name != '.DS_Store'):
+                        packed.write(file, file.relative_to(examples))
+
+    def find_package_modules(self, package, package_dir):
+        """This file is not a part of Movent"""
+        return [found for found in super().find_package_modules(
+            package, package_dir) if found[1] != 'setup']
+
+
+# The name, the version and what it needs are in pyproject.toml. The files of
+# Movent are not in a folder of their own, so this says where they go.
 setup(
-    name='KivEnt skeleton',
-    version='3.0.0',
     ext_modules=skeleton_extensions,
-    packages=[
-        'kivent_skeleton',
-    ],
-    package_dir={'kivent_skeleton': 'kivent_skeleton'},
-    package_data={'kivent_skeleton': ['*.pxd']},
+    packages=['movent', 'movent.widgets', 'kivent_skeleton'],
+    package_dir={'movent': '.', 'movent.widgets': 'widgets',
+                 'kivent_skeleton': 'kivent_skeleton'},
+    package_data={'movent': ['icon/movent.png', 'sounds/*.wav'],
+                  'movent.widgets': ['fonts/*'],
+                  'kivent_skeleton': ['*.pxd']},
+    include_package_data=False,
+    cmdclass={'build_py': BuildFiles},
 )

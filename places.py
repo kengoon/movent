@@ -1,7 +1,7 @@
 """Where Movent keeps its things.
 
-If you start it with Python, everything stays in its own folder. An installed
-app can't write there, so app/main.py sets MOVENT_APP. Then the settings are
+In a copy of the repository, everything stays in its own folder. When Movent is
+installed, as an app or with pip, that folder isn't yours. Then the settings are
 where the computer wants them, and your characters are in the folder Movent in
 your home folder.
 """
@@ -11,7 +11,7 @@ import sys
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-IS_APP = 'MOVENT_APP' in os.environ
+IS_INSTALLED = not (HERE / 'setup.py').is_file()
 
 
 def usual(system=sys.platform, home=None, say=os.environ.get):
@@ -24,14 +24,16 @@ def usual(system=sys.platform, home=None, say=os.environ.get):
     return folder / 'Movent'
 
 
-OWN = usual() if IS_APP else HERE       # Settings, drafts, cut videos
-GAMES = pathlib.Path.home() / 'Movent' if IS_APP else HERE.parent
-EXAMPLES = GAMES if IS_APP else HERE / 'examples'
+OWN = usual() if IS_INSTALLED else HERE       # Settings, drafts, cut videos
+GAMES = pathlib.Path.home() / 'Movent' if IS_INSTALLED else HERE.parent
+EXAMPLES = GAMES if IS_INSTALLED else HERE / 'examples'
 
 
 def prepare():
-    """The first start of the app: makes the folders, and puts the examples
+    """The first start after you installed it: makes the folders, and puts the examples
     where you can change them. Later, your changes stay."""
+    if not IS_INSTALLED:
+        return
     OWN.mkdir(parents=True, exist_ok=True)
     if not GAMES.exists():
         GAMES.mkdir(parents=True)
