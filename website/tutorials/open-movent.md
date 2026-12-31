@@ -9,15 +9,11 @@ description: Start Movent, watch a kick, and change one hand.
 
 **Do you have the app?** Click its icon, and go on below the picture.
 
-**With Python**, open a terminal in the folder `movent`, turn on the environment, and start it:
+**With Python**, open a terminal, and write this:
 
 ```bash
-source .venv/bin/activate
-python editor.py
+movent
 ```
-
-- The first line turns on the environment. On Windows, write `.venv\Scripts\activate`.
-- The second line starts Movent.
 
 A small window opens, and a fighter kicks. Then you see this:
 

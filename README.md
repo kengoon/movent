@@ -87,10 +87,23 @@ All versions are in the [releases](https://github.com/kengoon/movent/releases).
 
 ### Or with Python
 
-This is for you if you want to change the code, or if your Mac has an Intel chip.
+This is for you if you like the terminal, or if your Mac has an Intel chip. One line installs everything:
 
-You need [Python](https://www.python.org/downloads/) 3.11 to 3.14, and a C compiler, because one
-small part of Movent is built on your computer:
+```bash
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ https://github.com/kengoon/movent/archive/refs/heads/main.zip
+```
+
+Then start it:
+
+```bash
+movent
+```
+
+Click **fighter_game**. She is waiting for you.
+
+The first address is KivEnt, which isn't on PyPI yet, so this is a ready-made [test build](https://kengoon.github.io/kivent/).
+You need [Python](https://www.python.org/downloads/) 3.11 to 3.14, and a C compiler, because one small part of Movent is built on
+your computer:
 
 | Your computer | How you get a C compiler |
 |---|---|
@@ -98,51 +111,31 @@ small part of Movent is built on your computer:
 | Windows | [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/), with **Desktop development with C++** |
 | Linux | `sudo apt install build-essential libgl1-mesa-dev` |
 
-**1. Get Movent**
-
-```bash
-git clone https://github.com/kengoon/movent.git
-cd movent
-```
-
-**2. Make an environment for it**
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-On Windows, the second line is `.venv\Scripts\activate`.
-
-**3. Install what it needs**
-
-```bash
-python -m pip install -r requirements.txt
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
-python setup.py build_ext --inplace
-```
-
-The second line gets KivEnt. It isn't on PyPI yet, so this is a ready-made
-[test build](https://kengoon.github.io/kivent/).
-
-**4. Start it**
-
-```bash
-python editor.py
-```
-
-Click **fighter_game**. She is waiting for you.
+Does pip say "externally-managed-environment"? [Here is what to do](https://kengoon.github.io/movent/docs/installation/#it-says-externally-managed-environment).
 
 <details>
 <summary><b>Do you like uv?</b></summary>
 
+It gets Python for you too:
+
 ```bash
-uv venv --python 3.13
-uv pip install -r requirements.txt
-uv pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
-uv run --no-project python setup.py build_ext --inplace
-uv run --no-project python editor.py
+uv tool install --index https://kengoon.github.io/kivent/simple/ https://github.com/kengoon/movent/archive/refs/heads/main.zip
+movent
 ```
+
+</details>
+
+<details>
+<summary><b>Do you want to change the code?</b></summary>
+
+```bash
+git clone https://github.com/kengoon/movent.git
+cd movent
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[dev]"
+movent
+```
+
+With uv, `uv run movent` in that folder does the last two lines.
 
 </details>
 
@@ -163,11 +156,13 @@ To make moves from videos, you also need [ffmpeg](https://ffmpeg.org/download.ht
 
 ## Play it in your game
 
-The folder `examples/fighter_game` is a small, complete KivEnt game:
+The example `fighter_game` is a small, complete KivEnt game. If you installed Movent with pip, start it like this:
 
 ```bash
-python examples/fighter_game/main.py
+python $HOME/Movent/fighter_game/main.py
 ```
+
+In your own copy of the code, it is `examples/fighter_game/main.py`.
 
 <img src="website/media/game.gif" width="560" alt="The fighter kicks, punches, swings a sword, bows and walks in the example game">
 
@@ -205,10 +200,9 @@ Do you miss something else? [Tell me](https://github.com/kengoon/movent/issues).
 
 ## Help to make it better
 
-Reports, ideas and pull requests are welcome. This runs the tests:
+Reports, ideas and pull requests are welcome. In [your own copy of the code](https://kengoon.github.io/movent/docs/installation/#to-change-the-code), this runs the tests:
 
 ```bash
-python -m pip install pytest
 python -m pytest tests
 ```
 

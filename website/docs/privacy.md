@@ -7,7 +7,7 @@ description: What Movent and this website know about you: nothing.
 - It never goes on the internet by itself.
 - Your photos and videos stay on your computer, in the folder `behind`. They are never in a GIF or a video that you save.
 
-These files are on your computer. If you started Movent with Python, they are in its folder. The app has them here:
+These files are on your computer. If you use your own copy of the code, they are in its folder. Otherwise they are here:
 
 | Your computer | Folder |
 |---|---|

@@ -65,12 +65,12 @@ The red part in the timeline is the time when it hurts.
 
 ## Step 7: Save it
 
-Click **Save** at the top right. Now there is a new file: `examples/fighter_game/moves/jump_kick.json`.
+Click **Save** at the top right. Now there is a new file: `jump_kick.json`, in the folder `moves` of `fighter_game`.
 
 ## Step 8: See it in a game
 
 ```bash
-python examples/fighter_game/main.py
+python $HOME/Movent/fighter_game/main.py
 ```
 
 A list of keys is at the top left. Find **jump_kick**, and press its key.

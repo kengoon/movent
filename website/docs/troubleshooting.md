@@ -5,14 +5,8 @@ description: Something does not work? Look here.
 
 ### No module named 'kivent_core'
 
-KivEnt isn't installed, or the environment is off. Turn it on, and install it:
-
-```bash
-source .venv/bin/activate
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
-```
-
-On Windows, the first line is `.venv\Scripts\activate`.
+KivEnt isn't installed for this Python. Write the [line that installs Movent](../installation/#install-it-with-one-line) again. If you
+made a place for Movent with `venv`, [turn it on](../installation/#it-says-externally-managed-environment) first.
 
 ### No matching distribution found for kivent-core
 
@@ -20,10 +14,10 @@ There is no KivEnt for your Python. Write `python --version`. You need 3.11, 3.1
 
 ### cannot import name 'skeleton' from 'kivent_skeleton'
 
-The bones aren't built yet, or they were built for another Python. Build them in the folder of Movent:
+The bones aren't built yet, or they were built for another Python. In your own copy of Movent, write this again:
 
 ```bash
-python setup.py build_ext --inplace
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[dev]"
 ```
 
 ### error: command 'gcc' failed, or Microsoft Visual C++ 14.0 is required

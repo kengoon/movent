@@ -4,7 +4,6 @@ description: How Movent is made, and how you can help.
 ## Run the tests
 
 ```bash
-python -m pip install pytest
 python -m pytest tests
 ```
 
@@ -15,20 +14,26 @@ They open small windows for a moment. Your settings and your drafts are not touc
 ## Build the app
 
 ```bash
-python -m pip install kivyforge
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[app]"
 python app/build.py
 ```
 
-- [KivyForge](https://github.com/ElliotGarbus/kivyforge) puts Movent, Python and all packages into one app. It needs Python 3.13 or newer, and the
-  environment of Movent needs Python 3.14 for this.
+Or with uv, in one line:
+
+```bash
+uv run --python 3.14 --extra app python app/build.py
+```
+
+- `.[app]` gets [KivyForge](https://github.com/ElliotGarbus/kivyforge). It puts Movent, Python and all packages into one app. You need Python 3.14 for this.
 - `app/build.py` makes it for your own computer: a `.dmg`, a setup file or an AppImage. You find it in `app/ready`.
-- On Windows, you also need [Inno Setup](https://jrsoftware.org/isinfo.php). On Linux, you need Docker, and `cibuildwheel` from pip.
+- On Windows, you also need [Inno Setup](https://jrsoftware.org/isinfo.php). On Linux, you need Docker.
 
 ## Make a release
 
-1. On GitHub, open **Releases**, and click **Draft a new release**.
-2. Make a tag with the version, for example `v1.0`. Write what is new.
-3. Click **Publish release**.
+1. Write the new version into `pyproject.toml`, and push it.
+2. On GitHub, open **Releases**, and click **Draft a new release**.
+3. Make a tag with the version, for example `v1.0`. Write what is new.
+4. Click **Publish release**.
 
 GitHub builds the app for Mac, Windows and Linux, and tries each one. If all three work, it adds them to the release, and the website
 gets the new links. A **pre-release** gets its apps too, but the website keeps the version before.
@@ -56,6 +61,8 @@ gets the new links. A **pre-release** gets its apps too, but the website keeps t
 | `widgets/` | Buttons, lists, dialogs and the timeline |
 | `kivent_skeleton/` | The bones for KivEnt, in Cython |
 | `examples/make_fighter.py` | Draws the example fighter, and writes her moves |
+| `pyproject.toml` | What Movent needs, and its version |
+| `start.py` | The command `movent` |
 | `places.py` | Where the settings and the characters are |
 | `app/build.py` | Builds the app for the computer it runs on |
 | `icon/make.py`, `sounds/make.py` | Make the icon and the sounds |
@@ -76,7 +83,7 @@ python -m widgets
 After a change in `kivent_skeleton/skeleton.pyx`, build it again:
 
 ```bash
-python setup.py build_ext --inplace
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[dev]"
 ```
 
 ## Change this website

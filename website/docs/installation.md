@@ -6,7 +6,7 @@ There are two ways:
 | | Good for |
 |---|---|
 | [The app](#the-app) | Everybody. You download one file, and don't need Python. |
-| [With Python](#with-python) | You want to look at the code or change it, or your Mac has an Intel chip. |
+| [With Python](#with-python) | You like the terminal, want to change the code, or your Mac has an Intel chip. |
 
 ## The app
 
@@ -60,13 +60,11 @@ Download it again, and install it in the same way. Your characters and settings 
 
 ## With Python
 
-You need:
+You need two things first:
 
 - **Python 3.11, 3.12, 3.13 or 3.14.** Get it from [python.org](https://www.python.org/downloads/).
 - **A C compiler.** It is a program that builds other programs. One small part of Movent, the bones, is
   built on your computer.
-- **Git**, to get the files. Or [load them as a ZIP](https://github.com/kengoon/movent/archive/refs/heads/main.zip)
-  and unpack it.
 
 ### The C compiler
 
@@ -76,70 +74,25 @@ You need:
 | Windows | Install the [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/). Choose **Desktop development with C++** when it asks. |
 | Linux | On Ubuntu or Debian: `sudo apt install build-essential libgl1-mesa-dev` |
 
-## Install Movent
+### Install it with one line
 
-Open a terminal. On Windows, it is called **PowerShell**.
-
-### Step 1: Get the files
+Open a terminal. On Windows, it is called **PowerShell**. Write this line:
 
 ```bash
-git clone https://github.com/kengoon/movent.git
-cd movent
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ https://github.com/kengoon/movent/archive/refs/heads/main.zip
 ```
 
-- `git clone` copies Movent from the internet into the new folder `movent`.
-- `cd movent` goes into that folder. All other commands are written there.
+- `python -m pip install` installs a program. If your computer doesn't know `python`, write `python3`.
+- `--extra-index-url` and the first address say where KivEnt is, the game engine. This is the
+  [place for its test builds](https://kengoon.github.io/kivent/), because KivEnt 3 isn't on PyPI yet.
+- The second address is Movent.
 
-### Step 2: Make an environment
+pip gets everything else by itself, and builds the bones. That takes a moment.
+
+### Start it
 
 ```bash
-python -m venv .venv
-```
-
-This makes the folder `.venv`. Everything Movent needs goes in there, and nothing else on your computer
-changes. If your computer doesn't know `python`, write `python3`.
-
-Now turn it on. On a Mac or on Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-On Windows:
-
-```powershell
-.venv\Scripts\activate
-```
-
-You see `(.venv)` at the start of the line. Turn it on again each time you open a new terminal.
-
-### Step 3: Install what it needs
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-This installs Kivy, which draws the window, and a few helpers.
-
-```bash
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
-```
-
-This installs KivEnt, the game engine. The long address is the
-[place for its test builds](https://kengoon.github.io/kivent/), because KivEnt 3 isn't on PyPI yet.
-
-### Step 4: Build the bones
-
-```bash
-python setup.py build_ext --inplace
-```
-
-This is what the C compiler is for. It takes a moment, and may show some warnings. They are okay.
-
-### Step 5: Start it
-
-```bash
-python editor.py
+movent
 ```
 
 She kicks, and then you see this:
@@ -148,21 +101,51 @@ She kicks, and then you see this:
 
 Click **fighter_game**. That's it!
 
-## With uv
+### It says "externally-managed-environment"
 
-[uv](https://docs.astral.sh/uv/) does the same, and is faster. In the folder `movent`:
+Some computers, for example with Ubuntu or Homebrew, don't let pip change their own Python. Then make a place only for Movent first:
 
 ```bash
-uv venv --python 3.13
-uv pip install -r requirements.txt
-uv pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core
-uv run --no-project python setup.py build_ext --inplace
-uv run --no-project python editor.py
+python3 -m venv ~/movent-python
+source ~/movent-python/bin/activate
 ```
 
-- `uv venv` makes the environment, and gets Python 3.13 if you don't have it.
-- `uv pip install` installs the same things as above.
-- `uv run --no-project` runs something in this environment. You don't have to turn it on.
+- The first line makes the folder `movent-python`. Everything goes in there, and nothing else on your computer changes.
+- The second line turns it on. Do that again each time you open a new terminal.
+
+Now write the line from above again.
+
+## With uv
+
+[uv](https://docs.astral.sh/uv/) needs one line too. It gets Python if you don't have it, and makes the place for Movent by itself:
+
+```bash
+uv tool install --index https://kengoon.github.io/kivent/simple/ https://github.com/kengoon/movent/archive/refs/heads/main.zip
+```
+
+Then start it with `movent`. You still need [the C compiler](#the-c-compiler).
+
+## To change the code
+
+Get the files, and install them so that Movent uses your own copy:
+
+```bash
+git clone https://github.com/kengoon/movent.git
+cd movent
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[dev]"
+```
+
+- `git clone` copies Movent from the internet into the new folder `movent`, and `cd movent` goes into it.
+- `-e` means that Movent runs from this folder. Change a file, start `movent` again, and you see it.
+- `.[dev]` is this folder, with pytest for the tests.
+
+With uv, one line in that folder does all of it, and starts Movent:
+
+```bash
+uv run movent
+```
+
+In your own copy, the settings and drafts stay in the folder `movent`.
 
 ## An icon for your own copy, on a Mac
 
@@ -191,17 +174,17 @@ A GIF works without it.
 
 ## Get a newer Movent
 
-```bash
-git pull
-python -m pip install -r requirements.txt
-python setup.py build_ext --inplace
-```
+| How you installed it | What to do |
+|---|---|
+| With pip | Write the [same line](#install-it-with-one-line) again, with `--upgrade` after `install` |
+| With uv | `uv tool upgrade movent --reinstall` |
+| Your own copy | `git pull`, and then the [line with `-e`](#to-change-the-code) again |
 
 Your moves, settings and drafts stay.
 
-## From the folder to the app
+## From your own copy to the app
 
-Did you use Movent with Python before? The app has its own settings, and doesn't know your characters yet. Click
+Did you use Movent from a folder with its code before? The app has its own settings, and doesn't know your characters yet. Click
 **My character is not in the list...** at the start, and choose the folder.
 
 Something doesn't work? Look at [Troubleshooting](../troubleshooting/).

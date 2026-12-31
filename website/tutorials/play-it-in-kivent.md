@@ -5,24 +5,25 @@ description: Write a small game from an empty file. Every line is explained.
 
 ![She kicks in your own game](my_game.webp)
 
-You need to know a little Python for this. Nothing more.
+You need to know a little Python for this, and Movent [installed with pip](../../docs/installation/#install-it-with-one-line). That one line
+also brings KivEnt and the bones, so your game finds them. Do you have only the app, or used uv? Then write the line with pip now.
 
 ## Step 1: Make the folder
 
-Next to the folder `movent`, make a new folder with the name `my_game`. Copy these three things into it:
+Make a new folder with the name `my_game`. Copy these two folders into it:
 
-| Copy this from `movent` | What it is |
+| Copy this from `fighter_game` | What it is |
 |---|---|
-| `examples/fighter_game/assets` | Her bones and her picture |
-| `examples/fighter_game/moves` | Her moves, and the ones you made |
-| `kivent_skeleton` | The bones for KivEnt |
+| `assets` | Her bones and her picture |
+| `moves` | Her moves, and the ones you made |
+
+If you installed Movent, `fighter_game` is in the folder `Movent` in your home folder. In your own copy of the code, it is in `examples`.
 
 Now make an empty file `main.py` in it:
 
 ```text
 my_game/
     assets/
-    kivent_skeleton/
     moves/
     main.py
 ```
@@ -233,11 +234,10 @@ if __name__ == '__main__':
 - `FighterApp` is the program. `build` gives it what is in the window: our game.
 - The last two lines start it, but only if you start this file.
 
-In the terminal, turn on the environment of Movent, go into your folder, and start your game:
+In the terminal, go into your folder, and start your game:
 
 ```bash
-source .venv/bin/activate
-cd ../my_game
+cd my_game
 python main.py
 ```
 
@@ -251,6 +251,6 @@ Press <kbd>K</kbd>. She kicks, in a game that you wrote yourself!
 
 - **There is no such file 'assets/fighter.atlas':** start the game in the folder `my_game`.
 - **KeyError: 'jump_kick':** you don't have this move. Copy it into `moves`, or press only <kbd>K</kbd>.
-- **No module named 'kivent_skeleton':** the folder is missing, or the environment is off.
+- **No module named 'kivent_skeleton':** Movent isn't installed for this Python. Write the [line with pip](../../docs/installation/#install-it-with-one-line) again.
 
 Do you want somebody to feel the kick? Go on with [Hits in your game](../../docs/hits-in-your-game/).

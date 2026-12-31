@@ -17,22 +17,23 @@ my_game/
     moves/
         stand.json
         kick.json                 one file for each move
-    kivent_skeleton/              the bones for KivEnt
 ```
 
-- Copy `assets` and `moves` from `examples/fighter_game`, or use your own.
-- Copy the whole folder `kivent_skeleton` from Movent, after you have
-  [built it](../installation/#step-4-build-the-bones).
+- Copy `assets` and `moves` from `fighter_game`, or use your own.
+- If you installed Movent, `fighter_game` is in the folder `Movent` in your home folder. In your own copy of the code, it is in `examples`.
 
-!!! note "Why do I have to copy it?"
-    On Windows and Linux, you don't have to. The bones are a part of KivEnt now, and you can install them:
+## What Python needs
 
-    ```bash
-    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ --no-deps kivent-skeleton
-    ```
+The [one line that installs Movent with pip](../installation/#install-it-with-one-line) also installs KivEnt and the bones, `kivent_skeleton`. You
+don't have to copy anything else.
 
-    Then leave the folder out of your game. For the Mac, there is no ready file yet, so copy the folder there. It is the
-    same code.
+Does a friend only want to play your game, without Movent? On Windows and Linux, this is enough:
+
+```bash
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ kivent-skeleton
+```
+
+For the Mac, there is no ready file with the bones yet.
 
 ## Load the character
 

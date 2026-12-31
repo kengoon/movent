@@ -34,7 +34,7 @@ If your game has several characters, it asks which one you want.
 Write the folder behind the command, and you don't need to choose:
 
 ```bash
-python editor.py ../my_game
+movent ../my_game
 ```
 
-`../my_game` means: the folder `my_game`, next to the folder of Movent.
+`../my_game` means: the folder `my_game`, next to the folder where your terminal is.

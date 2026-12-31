@@ -44,12 +44,12 @@ The hand stays, and only the sword turns.
 Click **Save**, and start the example game:
 
 ```bash
-python examples/fighter_game/main.py
+python $HOME/Movent/fighter_game/main.py
 ```
 
 Press the key for **high_cut**.
 
-She cuts, but where is the sword? The example game takes it out only for `slash`. Open `examples/fighter_game/main.py`, and find
+She cuts, but where is the sword? The example game takes it out only for `slash`. Open `main.py` in the folder `fighter_game`, and find
 this line:
 
 ```python
