@@ -161,10 +161,12 @@ def main(manager):
     print(borders.strip(), (x, y, width, height))
     robot.picture(name + '_window')
 
-    robot.pull(x + 350, y + 22, 120, 90)
-    robot.until('dragging the bar moves it', lambda: abs(
-        robot.place()[0] - x - 120) < 15 and abs(
-        robot.place()[1] - y - 90) < 15)
+    for i, (right, down) in enumerate([(120, 90), (-90, -60)] * 2 + [(80, 50)]):
+        x, y, *_ = robot.place()
+        robot.pull(x + 350, y + 22, right, down)
+        robot.until(f'dragging the bar moves it, {i + 1}', lambda: abs(
+            robot.place()[0] - x - right) < 15 and abs(
+            robot.place()[1] - y - down) < 15, 2)
     robot.until('and it keeps its size',
                 lambda: robot.place()[2:] == (width, height))
     x, y, *_ = robot.place()
