@@ -28,7 +28,7 @@ class Hearing:
         """The first time needs a moment, so do it before the move starts"""
         file, _ = sound_of(hit)
         if file not in self.loaded:
-            speaker.wait()
+            speaker.prepare()
             try:
                 self.loaded[file] = SoundLoader.load(str(file))
             except Exception:

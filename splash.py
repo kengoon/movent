@@ -80,7 +80,7 @@ class KickSplash(Splash):
     sounds = {HIT - .74: SOUNDS / 'rise.wav', HIT: SOUNDS / 'hit.wav'}
 
     def __init__(self, **kwargs):
-        speaker.wait()      # It loads the sounds
+        speaker.prepare()       # It loads the sounds
         super().__init__(**kwargs)
         dice = random.Random(7)     # Always the same
         # Direction, speed, size and life of the sparks of the kick
