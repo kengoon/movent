@@ -59,7 +59,8 @@ and not only when you click **Save**. The files from before are in the folder `a
 You don't have to do anything. The move shows the pictures by itself, and when another move begins, everything is as before.
 
 !!! note "You need the bones from Movent"
-    Copy the folder `kivent_skeleton` from Movent into your game again. Older ones, and the one in the test builds of KivEnt, play the
+    Use the bones that come with Movent. Did you copy the folder `kivent_skeleton` into your game before? Delete it there. Older ones, and
+    the package `kivent-skeleton` in the test builds of KivEnt, play the
     move too, but without the other pictures.
 
 ## Characters from Rigby2D

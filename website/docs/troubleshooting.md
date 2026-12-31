@@ -20,6 +20,18 @@ The bones aren't built yet, or they were built for another Python. In your own c
 python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ -e ".[dev]"
 ```
 
+### Movent and kivent-skeleton are mixed up
+
+Both have a folder `kivent_skeleton`. If you installed or removed one after the other, files of the wrong one are there, or some are
+missing. For example, your pictures don't change in the game. Remove both, and install only Movent:
+
+```bash
+python -m pip uninstall kivent-skeleton movent
+python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ https://github.com/kengoon/movent/archive/refs/heads/main.zip
+```
+
+Your characters and settings stay.
+
 ### error: command 'gcc' failed, or Microsoft Visual C++ 14.0 is required
 
 The [C compiler](../installation/#the-c-compiler) is missing.

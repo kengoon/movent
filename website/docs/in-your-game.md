@@ -27,13 +27,16 @@ my_game/
 The [one line that installs Movent with pip](../installation/#install-it-with-one-line) also installs KivEnt and the bones, `kivent_skeleton`. You
 don't have to copy anything else.
 
-Does a friend only want to play your game, without Movent? On Windows and Linux, this is enough:
+Don't install `kivent-skeleton` into the same Python. It has the same folder, and [the last one replaces the other](../installation/#install-it-with-one-line).
+
+Does a friend only want to play your game, without Movent? On Windows and Linux, `kivent-skeleton` alone is enough:
 
 ```bash
 python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/ kivent-skeleton
 ```
 
-For the Mac, there is no ready file with the bones yet.
+It can't play [pictures that change](../pictures-that-change/) yet. For the Mac, there is no ready file yet. In both cases, your friend
+needs the line that installs Movent.
 
 ## Load the character
 

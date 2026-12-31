@@ -89,6 +89,11 @@ python -m pip install --extra-index-url https://kengoon.github.io/kivent/simple/
 
 pip gets everything else by itself, and builds the bones. That takes a moment.
 
+!!! warning "Do you already have kivent-skeleton?"
+    Movent brings its own copy of the bones, in the folder `kivent_skeleton`. The package `kivent-skeleton` of KivEnt uses a folder with
+    the same name. In one Python, the one you install last replaces the other, and pip doesn't tell you. So use only one of them there, or
+    install Movent [with uv](#with-uv), which gives it a place of its own. [This repairs it](../troubleshooting/#movent-and-kivent-skeleton-are-mixed-up).
+
 ### Start it
 
 ```bash

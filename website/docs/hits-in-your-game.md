@@ -4,7 +4,7 @@ description: A complete example: she kicks, and the other one feels it.
 ![She kicks the other fighter](two_fighters.webp)
 
 Movent writes [when a move hits](../the-hit/) into its file. Here is a small game that uses it. Put it into the folder of your
-game with the name `main.py`, next to `assets`, `moves` and `kivent_skeleton`. The page
+game with the name `main.py`, next to `assets` and `moves`. The page
 [Use it in your game](../in-your-game/) says what is in them.
 
 ```bash
