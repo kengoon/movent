@@ -4,6 +4,7 @@ robot moves the mouse, and looks at what happens to the window.
     sudo apt install xvfb openbox metacity xdotool x11-utils
     xvfb-run -a -s '-screen 0 1280x900x24' python tests/window_on_linux.py openbox
 
+With a number behind the name, it only tries the first drag, so many times.
 Without the name of a window manager, it uses the one that runs already. Then
 don't touch your mouse for half a minute. With MOVENT_PICTURES=folder, it saves
 what it sees."""
@@ -28,7 +29,13 @@ from kivy.app import App
 from kivy.core.window import Window
 from kivy.lang import Builder
 from kivy.clock import Clock
-from widgets import frame, open_window
+from widgets import frame, linux, open_window
+
+drag = linux.drag
+
+def tell(*place):
+    print('drag', place, drag(*place), flush=True)
+linux.drag = tell
 
 ROOT = """
 BoxLayout:
@@ -143,11 +150,35 @@ class Robot:
         return [(x + width - 23 - 32 * i, y + 22) for i in (2, 1, 0)]
 
 
-def main(manager):
+def again(manager, times):
+    """Is the first drag after a start always as good?"""
+    wrong = 0
+    for _ in range(times):
+        robot = Robot()
+        robot.window = ''
+        if robot.until('it is there', lambda: 'own True' in robot.said(), 40):
+            robot.find()
+            x, y, *_ = robot.place()
+            robot.pull(x + 350, y + 22, 100, 50)
+            robot.until('the first drag moves it', lambda: abs(
+                robot.place()[0] - x - 100) < 15 and abs(
+                robot.place()[1] - y - 50) < 15, 2)
+        if robot.wrong:
+            wrong += 1
+            print('\n'.join(robot.said()[-6:]))
+        robot.program.kill()
+        robot.program.wait()
+    print(f'{manager}: {wrong} of {times} went wrong')
+    return bool(wrong)
+
+
+def main(manager, times=0):
     if manager:
         subprocess.Popen([manager], stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)
         time.sleep(2)
+    if times:
+        return again(manager, times)
     robot = Robot()
     robot.window = ''
     name = manager or 'desktop'
@@ -215,4 +246,5 @@ def main(manager):
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1] if sys.argv[1:] else ''))
+    name, times, *_ = *sys.argv[1:], '', 0
+    sys.exit(main(name, int(times or 0)))

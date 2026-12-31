@@ -44,6 +44,12 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x900x24' \
             python -u tests/window_on_linux.py ${{ matrix.manager }}
 
+      - name: Start it 8 times, and drag it
+        if: always()
+        run: |
+          xvfb-run -a -s '-screen 0 1280x900x24' \
+            python -u tests/window_on_linux.py ${{ matrix.manager }} 8
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
