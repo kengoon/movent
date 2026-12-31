@@ -1,6 +1,6 @@
 """Builds the installed app of Movent for the computer it runs on: a .dmg on a
-Mac, a setup file on Windows, and an AppImage on Linux. You find it in
-app/ready/.
+Mac, a setup file on Windows, and on Linux an AppImage for each processor in
+app/pyproject.toml. You find it in app/ready/.
 
     python -m pip install -r requirements.txt kivyforge
     python app/build.py --version 1.0
@@ -15,6 +15,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tomllib
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -22,6 +23,9 @@ ROOT = HERE.parent
 READY = HERE / 'ready'
 SYSTEM = {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux')
 KIVENT = 'https://kengoon.github.io/kivent/simple/'
+# The processors for Linux, and how their files are called
+LINUX = {'x86_64': 'Movent-Linux.AppImage',
+         'aarch64': 'Movent-Linux-ARM.AppImage'}
 # Files of the repository that the app doesn't need
 NOT_NEEDED = {'setup.py'}
 
@@ -35,6 +39,12 @@ def fresh(folder):
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     return folder
+
+
+def processors():
+    """What app/pyproject.toml wants for Linux"""
+    settings = tomllib.loads((HERE / 'pyproject.toml').read_text('utf-8'))
+    return settings['tool']['kivy']['linux']['archs']
 
 
 def collect():
@@ -70,9 +80,10 @@ def build_bones():
     if SYSTEM == 'linux':
         # In a container with an old Linux, so it runs on many others
         run(sys.executable, '-m', 'cibuildwheel', '--platform', 'linux',
-            '--archs', 'x86_64', '--output-dir', wheels, ROOT, env={
-                **os.environ, 'CIBW_BUILD': 'cp314-manylinux_x86_64',
+            '--archs', ','.join(processors()), '--output-dir', wheels, ROOT, env={
+                **os.environ, 'CIBW_BUILD': 'cp314-manylinux_*',
                 'CIBW_MANYLINUX_X86_64_IMAGE': 'manylinux_2_28',
+                'CIBW_MANYLINUX_AARCH64_IMAGE': 'manylinux_2_28',
                 'CIBW_BEFORE_ALL': 'dnf install -y mesa-libGL-devel',
                 'CIBW_BEFORE_BUILD': 'pip install -r requirements.txt && pip '
                                      f'install --index-url {KIVENT} kivent-core',
@@ -94,9 +105,8 @@ def forge(verb, *more):
     return [HERE / one['path'] for one in answer['data'].get('artifacts', [])]
 
 
-def wrap(app, version):
+def wrap(app, version, processor):
     """One file that everybody knows how to open"""
-    fresh(READY)
     if SYSTEM == 'macos':
         folder = fresh(HERE / 'build/dmg')
         run('ditto', app, folder / app.name)
@@ -114,7 +124,7 @@ def wrap(app, version):
             f'/O{READY}', HERE / 'setup.iss')
         file = READY / 'Movent-Windows.exe'
     else:
-        file = READY / 'Movent-Linux.AppImage'
+        file = READY / LINUX[processor]
         shutil.copy(app, file)
         file.chmod(0o755)
     return file
@@ -127,9 +137,12 @@ def main():
     collect()
     build_bones()
     forge('lock')
-    [app] = forge('package', '--app-version', version)
-    file = wrap(app, version)
-    print(f'{file} is ready: {file.stat().st_size / 1e6:.0f} MB')
+    fresh(READY)
+    for processor in processors() if SYSTEM == 'linux' else [None]:
+        more = ['--arch', processor] if processor else []
+        [app] = forge('package', '--app-version', version, *more)
+        file = wrap(app, version, processor)
+        print(f'{file} is ready: {file.stat().st_size / 1e6:.0f} MB')
 
 
 if __name__ == '__main__':

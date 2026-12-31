@@ -7,6 +7,7 @@ replaces your Movent. See attempt.py for what happens in the app.
 import json
 import os
 import pathlib
+import platform
 import shutil
 import subprocess
 import sys
@@ -33,7 +34,11 @@ def install():
                        timeout=300)
         return [pathlib.Path(os.environ['LOCALAPPDATA'])
                 / 'Programs/Movent/Movent.exe']
-    return [READY / 'Movent-Linux.AppImage']
+    arm = platform.machine() == 'aarch64'
+    file = READY / ('Movent-Linux-ARM.AppImage' if arm else
+                    'Movent-Linux.AppImage')
+    file.chmod(0o755)       # GitHub forgets that it is a program
+    return [file]
 
 
 def main(place):

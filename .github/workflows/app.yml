@@ -1,7 +1,7 @@
 # Builds the app that you install without Python: for Mac, Windows and Linux.
 # Then it installs and starts it, to see if it works.
 #
-# If you publish a release on GitHub, the three files are added to it, and the
+# If you publish a release on GitHub, the files are added to it, and the
 # website gets the new links. The tag is the version, for example v1.0.
 name: App
 
@@ -67,9 +67,15 @@ jobs:
             [ -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] || choco install innosetup -y --no-progress
           fi
 
+      # Builds the ARM part of Movent on a computer without ARM
+      - uses: docker/setup-qemu-action@v4
+        if: runner.os == 'Linux'
+        with:
+          platforms: arm64
+
       - name: Build the app
         env:
-          TAG: ${{ github.event.release.tag_name || '0.0.0' }}
+          TAG: ${{ github.event.release.tag_name || '0.1.1' }}
         run: python app/build.py --version "$TAG"
 
       - name: Install the app, and try it
@@ -99,10 +105,53 @@ jobs:
           path: tried
           if-no-files-found: ignore
 
-  # Only for a release, and only if all three apps work
+  # Computers with an ARM processor. Windows 11 runs the normal setup file there,
+  # because Kivy has nothing for Windows on ARM.
+  arm:
+    name: ${{ matrix.name }} on ARM
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Linux, os: ubuntu-24.04-arm}
+          - {name: Windows, os: windows-11-arm}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v8
+        with:
+          name: Movent-${{ matrix.name }}
+          path: app/ready
+      - name: Install the app, and try it
+        timeout-minutes: 12
+        run: |
+          python -c "import platform; print(platform.platform(), platform.machine())"
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb libgl1 libegl1 libgl1-mesa-dri libmtdev1
+            xvfb-run -a -s '-screen 0 1600x1200x24' python app/check.py tried
+          else
+            KIVY_GL_BACKEND=angle_sdl2 python app/check.py tried
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tried-${{ matrix.name }}-ARM
+          path: tried
+          if-no-files-found: ignore
+
+  # Only for a release, and only if all apps work
   publish:
     if: github.event_name == 'release'
-    needs: build
+    needs: [build, arm]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
