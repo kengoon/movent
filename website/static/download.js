@@ -13,12 +13,18 @@ function whichComputer(browser = navigator) {
   return '';
 }
 
+// Chrome doesn't write it into its name, and is asked below
+function hasArm(browser = navigator) {
+  return /aarch64|arm64|armv8/i.test(browser.userAgent);
+}
+
 (() => {
   const computer = whichComputer();
   // The big buttons on the other pages
   for (const button of document.querySelectorAll('.button[data-mac]')) {
     if (!button.dataset[computer]) continue;
-    button.href = button.dataset[computer];
+    button.href = computer === 'linux' && hasArm()
+      ? button.dataset.linuxArm : button.dataset[computer];
     button.textContent = `Download for ${{mac: 'Mac', windows: 'Windows', linux: 'Linux'}[computer]}`;
   }
 
@@ -38,9 +44,12 @@ function whichComputer(browser = navigator) {
     page.querySelector('.others').hidden = false;
     choose(computer);
   }
-  // Only some browsers tell which chip a Mac has
-  if (computer === 'mac')
-    navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(({architecture}) => {
-      if (architecture === 'x86') page.querySelector('#old-mac').hidden = false;
-    }).catch(() => {});
+  // Only some browsers tell which chip a computer has
+  const note = {mac: ['x86', '#old-mac'], linux: ['arm', '#linux-arm']}[computer];
+  if (!note) return;
+  const show = () => { page.querySelector(note[1]).hidden = false; };
+  if (computer === 'linux' && hasArm()) show();
+  navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(({architecture}) => {
+    if (architecture === note[0]) show();
+  }).catch(() => {});
 })();

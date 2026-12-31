@@ -4,12 +4,12 @@
     'Open <b>Movent-Mac.dmg</b>, and drag Movent onto <b>Applications</b>.',
     'Open Movent. The first time, your Mac says that it can’t check it. Click <b>Done</b>.',
     'Open <b>System Settings &gt; Privacy &amp; Security</b>, go down, and click <b>Open Anyway</b>. From now on, it opens like every other app.']),
-  'windows': ('Windows', 'Windows 10 or 11, 64 bit.', [
+  'windows': ('Windows', 'Windows 10 or 11, 64 bit. It also runs on Windows 11 with an ARM processor.', [
     'Open <b>Movent-Windows.exe</b>.',
     'Windows may show a blue window, because it doesn’t know Movent yet. Click <b>More info</b>, and then <b>Run anyway</b>.',
     'Click <b>Next</b> and <b>Install</b>. Movent is in the Start menu now. You don’t have to be an administrator.']),
-  'linux': ('Linux', '64 bit (x86_64), from about 2018 or newer.', [
-    'Click on <b>Movent-Linux.AppImage</b> with the right button, open <b>Properties</b>, and allow it to run as a program. Or write <code>chmod +x Movent-Linux.AppImage</code> in the terminal.',
+  'linux': ('Linux', '64 bit, from about 2018 or newer.', [
+    'Click on the file with the right button, open <b>Properties</b>, and allow it to run as a program. Or write <code>chmod +x Movent-Linux*.AppImage</code> in the terminal.',
     'Double-click it. Nothing is installed: this one file is Movent.'])} %}
 {% block main %}
 <div class="wrap page-head"><p class="kicker">Free, for every computer</p><h1>Download Movent</h1>
@@ -18,6 +18,7 @@
 <div class="wrap page" id="download">
   <p class="note" data-for="phone" hidden>Movent is a program for computers. Open this page on your Mac, or on your computer with Windows or Linux.</p>
   <p class="note" id="old-mac" hidden>It looks like your Mac has an Intel chip. The app needs an Apple chip, but Movent runs on your Mac too: <a href="{{ root }}docs/installation/#with-python">install it with Python</a>.</p>
+  <p class="note" id="linux-arm" hidden>It looks like your computer has an ARM processor. Take this file: <a href="{{ release.apps['linux-arm'].link }}">Movent for Linux on ARM</a>.</p>
   {% for system, (name, needs, steps) in systems.items() %}
   <section class="get" data-system="{{ system }}">
     <div>
@@ -25,6 +26,7 @@
       <p>{{ needs }}</p>
       <a class="button main" href="{{ release.apps[system].link }}">Download for {{ name }}</a>
       <p class="small">Version {{ release.version }}, {{ release.apps[system].size }}</p>
+      {% if system == 'linux' %}<p class="small">A computer with an ARM processor, such as a Raspberry Pi 4 or 5 with a 64 bit system? <a href="{{ release.apps['linux-arm'].link }}">Download for Linux on ARM</a>, {{ release.apps['linux-arm'].size }}</p>{% endif %}
     </div>
     <ol class="steps">{% for step in steps %}<li><p>{{ step }}</p></li>{% endfor %}</ol>
   </section>

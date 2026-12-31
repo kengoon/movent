@@ -27,6 +27,9 @@ uv run --python 3.14 --extra app python app/build.py
 - `.[app]` gets [KivyForge](https://github.com/ElliotGarbus/kivyforge). It puts Movent, Python and all packages into one app. You need Python 3.14 for this.
 - `app/build.py` makes it for your own computer: a `.dmg`, a setup file or an AppImage. You find it in `app/ready`.
 - On Windows, you also need [Inno Setup](https://jrsoftware.org/isinfo.php). On Linux, you need Docker.
+- On Linux, it makes two files: for normal computers and for ARM. The ARM part is built in a computer that Docker only plays. Turn that on
+  once with `docker run --privileged --rm tonistiigi/binfmt --install arm64`. Don't need ARM? Delete `"aarch64"` in
+  `app/pyproject.toml`.
 
 ## Make a release
 
@@ -35,7 +38,8 @@ uv run --python 3.14 --extra app python app/build.py
 3. Make a tag with the version, for example `v1.0`. Write what is new.
 4. Click **Publish release**.
 
-GitHub builds the app for Mac, Windows and Linux, and tries each one. If all three work, it adds them to the release, and the website
+GitHub builds the app for Mac, Windows, Linux and Linux on ARM, and tries each one. It also tries the Windows app on a Windows computer
+with ARM. If all of them work, it adds them to the release, and the website
 gets the new links. A **pre-release** gets its apps too, but the website keeps the version before.
 
 ## The files

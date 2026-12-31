@@ -80,8 +80,8 @@ between. This is a jump kick, made from nothing:
 
 ## Install it
 
-**[Download the app](https://kengoon.github.io/movent/download/)** for Mac, Windows or Linux. Everything is inside, so you don't
-need Python. The page says how to open it the first time.
+**[Download the app](https://kengoon.github.io/movent/download/)** for Mac, Windows or Linux, also for Linux on ARM. Everything is
+inside, so you don't need Python. The page says how to open it the first time.
 
 All versions are in the [releases](https://github.com/kengoon/movent/releases).
 

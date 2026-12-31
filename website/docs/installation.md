@@ -27,12 +27,18 @@ You need a Mac with an Apple chip, and macOS 11 or newer.
 2. Windows may show a blue window. Click **More info**, and then **Run anyway**.
 3. Click **Next** and **Install**. After that, Movent is in the Start menu.
 
+You need Windows 10 or 11 with 64 bit. **Does your computer have an ARM processor**, for example a Snapdragon? Then take the same file.
+It runs on Windows 11, but not on Windows 10. Windows translates it while it runs, so it's a bit slower than on other computers.
+
 ### On Linux
 
-1. Click on **Movent-Linux.AppImage** with the right button, open **Properties**, and allow it to run as a program.
-2. Double-click it. This one file is all of Movent.
+1. Which processor do you have? Write `uname -m` in the terminal.
+    - `x86_64`: most computers. Take **Movent-Linux.AppImage**.
+    - `aarch64`: ARM, for example a Raspberry Pi 4 or 5 with a 64 bit system. Take **Movent-Linux-ARM.AppImage**.
+2. Click on the file with the right button, open **Properties**, and allow it to run as a program.
+3. Double-click it. This one file is all of Movent.
 
-Or in the terminal:
+Or in the terminal, here for `x86_64`:
 
 ```bash
 chmod +x Movent-Linux.AppImage

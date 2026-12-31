@@ -30,7 +30,8 @@ URL = 'https://kengoon.github.io/movent/'
 REPO = 'https://github.com/kengoon/movent'
 # The files of a release, see app/build.py
 APPS = {'mac': 'Movent-Mac.dmg', 'windows': 'Movent-Windows.exe',
-        'linux': 'Movent-Linux.AppImage'}
+        'linux': 'Movent-Linux.AppImage',
+        'linux-arm': 'Movent-Linux-ARM.AppImage'}
 
 # The pages of the docs, in the order of the list on the left
 DOCS = [

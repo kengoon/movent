@@ -14,8 +14,9 @@ const {code, browsers} = JSON.parse(fs.readFileSync(0, 'utf8'));
 const page = {navigator: {userAgent: ''},
   document: {querySelector: () => null, querySelectorAll: () => []}};
 vm.createContext(page);
-vm.runInContext(code + ';this.found = whichComputer;', page);
-console.log(JSON.stringify(browsers.map(one => page.found(one))));
+vm.runInContext(code + ';this.found = whichComputer; this.arm = hasArm;', page);
+console.log(JSON.stringify(browsers.map(
+  one => [page.found(one), page.arm(one)])));
 '''
 SAFARI = 'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15'
 CHROME = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36'
@@ -32,6 +33,8 @@ BROWSERS = [
     ('linux', f'Mozilla/5.0 (X11; Linux x86_64) {CHROME}',
      {'userAgentData': {'platform': 'Linux'}}),
     ('linux', 'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:145.0) '
+              'Gecko/20100101 Firefox/145.0', {}),
+    ('linux', 'Mozilla/5.0 (X11; Linux aarch64; rv:145.0) '
               'Gecko/20100101 Firefox/145.0', {}),
     ('phone', f'Mozilla/5.0 (Linux; Android 10; K) {CHROME}', {}),
     ('phone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) '
@@ -54,4 +57,5 @@ def test_the_website_knows_the_computer():
             'browsers': [{'userAgent': name, 'maxTouchPoints': 0, **more}
                          for _, name, more in BROWSERS]}))
     assert not done.returncode, done.stderr
-    assert json.loads(done.stdout) == [right for right, _, _ in BROWSERS]
+    assert json.loads(done.stdout) == [
+        [right, 'aarch64' in name] for right, name, _ in BROWSERS]
