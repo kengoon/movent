@@ -58,6 +58,7 @@ gets the new links. A **pre-release** gets its apps too, but the website keeps t
 | `playing.py` | Plays a move, or several in a row, step by step |
 | `hearing.py` | The sound when it hits |
 | `speaker.py` | Keeps Movent from hanging on Linux when it opens the loudspeaker |
+| `programs.py` | Puts Movent into the list of programs on Linux, if you say yes |
 | `pictures.py` | Puts new pictures into the atlas |
 | `film.py` | Saves a move as a GIF or a video |
 | `behind.py` | Photos and videos |

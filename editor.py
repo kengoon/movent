@@ -55,6 +55,7 @@ import send
 import settings
 import partner
 import pictures
+import programs
 from areas import label, usual
 from asking import Finder
 from places import GAMES
@@ -2611,6 +2612,7 @@ class EditorApp(App):
 
     def on_start(self):
         mac.own_icon()
+        programs.follow(ICON)
 
     def build(self):
         look = settings.read().get('look')
@@ -2633,6 +2635,18 @@ class EditorApp(App):
         self.start()
         if self.folder:     # It says what is wrong, or asks for the files
             self.place.children[0].open(self.folder)
+        elif programs.should_ask():
+            self.ask_programs()
+
+    def ask_programs(self):
+        """Only the app for Linux, and only once"""
+        def done(answer, _):
+            if answer == 'Add it':
+                return programs.add(ICON)
+            programs.leave()
+        Dialog(['Add it', 'No'], done, title='Add Movent to your programs?',
+               text='Then you find it in the list of your programs, and it has '
+                    'its own icon. You see the icon at the next start.').open()
 
     def make_menus(self):
         """The menu bar at the top of the screen, on a Mac. An item is grey

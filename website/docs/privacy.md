@@ -23,8 +23,12 @@ These files are on your computer. If you use your own copy of the code, they are
 | `places.json` | Where the files of your characters are |
 | `drafts/` | Work that isn't saved yet |
 | `behind/` | The pictures of your photos and videos |
+| `movent.png` | The icon, only on Linux |
 
 You can delete them. Then Movent forgets these things.
+
+On Linux, Movent asks if you want it in the list of your programs. If you say yes, there is one more file:
+`~/.local/share/applications/io.github.kengoon.movent.desktop`. Delete it to take Movent out of the list.
 
 ## This website
 

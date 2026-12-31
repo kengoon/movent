@@ -37,6 +37,8 @@ It runs on Windows 11, but not on Windows 10. Windows translates it while it run
     - `aarch64`: ARM, for example a Raspberry Pi 4 or 5 with a 64 bit system. Take **Movent-Linux-ARM.AppImage**.
 2. Click on the file with the right button, open **Properties**, and allow it to run as a program.
 3. Double-click it. This one file is all of Movent.
+4. Movent asks: **Add Movent to your programs?** Click **Add it**. Then you find Movent in the list of your programs, and from the next
+   start on, it has its own icon. If you put the file into another folder later, start it there once.
 
 Or in the terminal, here for `x86_64`:
 

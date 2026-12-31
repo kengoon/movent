@@ -213,6 +213,7 @@ python -m pytest tests
 | `partner.py` | The other fighter, and if a move reaches |
 | `playing.py`, `hearing.py`, `film.py` | Play moves, their sound, and save them as a GIF or a video |
 | `speaker.py` | Keeps Movent from hanging on Linux when it opens the loudspeaker |
+| `programs.py` | Puts Movent into the list of programs on Linux, if you say yes |
 | `pictures.py` | Puts new pictures into the atlas |
 | `rigby2d.py`, `rig.py`, `extras.py`, `send.py` | Everything for characters from Rigby2D |
 | `widgets/` | Buttons, lists and the timeline. They only need Kivy, and you can [use them in your own tools](widgets/README.md). |
