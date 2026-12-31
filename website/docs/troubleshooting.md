@@ -52,18 +52,11 @@ Look into the newest file in the folder `.kivy/logs` in your home folder. The la
 
 ### Movent hangs at the start on Linux
 
-Then the sound of your computer doesn't answer. This happens in virtual machines. Take Movent 0.1.2 or newer: it waits 3 seconds, and
-then reaches the sound in another way. Start an older version like this:
+This was a mistake in Movent 0.1.0 and 0.1.1. Take a newer one. Or start the old one like this:
 
 ```bash
 SDL_AUDIODRIVER=alsa ./Movent-Linux*.AppImage
 ```
-
-Does it still hang? Write `dummy` instead of `alsa`. Then Movent starts without a sound.
-
-### The sound is choppy
-
-In a virtual machine, the sound sometimes comes too late. Close other programs, and it gets better.
 
 ### It says: No such file or directory: 'xclip'
 

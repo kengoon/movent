@@ -9,13 +9,15 @@ import os
 import pathlib
 import platform
 import shutil
-import socket
 import subprocess
 import sys
-import tempfile
 import time
 
-READY = pathlib.Path(__file__).resolve().parent / 'ready'
+HERE = pathlib.Path(__file__).resolve().parent
+READY = HERE / 'ready'
+sys.path.insert(0, str(HERE.parent / 'tests'))
+
+from loudspeaker import loudspeaker
 
 
 def install():
@@ -63,13 +65,9 @@ def main(place):
     command = install()
     attempt(command, place)
     if sys.platform.startswith('linux'):
-        # Again, with a sound server that takes the call and never says a word
-        with tempfile.TemporaryDirectory() as folder, socket.socket(
-                socket.AF_UNIX) as server:
-            server.bind(f'{folder}/pulse')
-            server.listen()
-            attempt(command, place / 'without_sound',
-                    PULSE_SERVER=f'unix:{folder}/pulse')
+        # Again, on a computer with a loudspeaker. See speaker.py
+        with loudspeaker() as more:
+            attempt(command, place / 'with_sound', **more)
 
 
 if __name__ == '__main__':

@@ -13,10 +13,6 @@ import threading
 import time
 import traceback
 
-import speaker
-
-speaker.ask()       # The answer needs a moment, so this comes first
-
 from kivy.config import Config
 
 # First a small window without a title bar. See Splash.

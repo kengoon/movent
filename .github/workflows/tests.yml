@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential libgl1-mesa-dev \
-            libgl1-mesa-dri libmtdev1 libpulse0 xvfb xclip ffmpeg
+            libgl1-mesa-dri libmtdev1 pulseaudio xvfb xclip ffmpeg
 
       - name: Install Movent
         run: |

@@ -51,7 +51,10 @@ def test_windows(monkeypatch, light, mode):
     ('(<<uint32 1>>,)', None, None, 'dark'),
     ('(<<uint32 2>>,)', "'prefer-dark'", None, 'light'),
     ('(<<uint32 0>>,)', "'prefer-dark'", None, 'dark'),
-    ('(<<uint32 0>>,)', "'default'", "'Adwaita'", None),
+    # Ubuntu in light mode
+    ('(<<uint32 0>>,)', "'default'", "'Yaru'", 'light'),
+    ('(<<uint32 0>>,)', None, None, 'light'),
+    (None, "'default'", "'Yaru'", 'light'),
     (None, "'prefer-light'", None, 'light'),
     (None, "'default'", "'Yaru-dark'", 'dark'),
     (None, None, None, None)])
