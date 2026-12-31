@@ -387,6 +387,25 @@ def test_splash_ends_once():
     assert len(done) == 1
 
 
+def test_splash_comes_to_the_front_only_at_the_start(monkeypatch):
+    from widgets import Splash, splash
+    calls = []
+    monkeypatch.setattr(splash.mac, 'round_corners', lambda radius: True)
+    monkeypatch.setattr(splash.mac, 'come_to_front', lambda: calls.append(1))
+    monkeypatch.setattr(splash, 'Window', type('Small', (), {
+        'borderless': True, 'bind': lambda **_: None,
+        'unbind': lambda **_: None}))
+    one = Splash(title='A')
+    assert len(calls) == 1
+    for _ in range(3):
+        one.tick(.04)
+    assert len(calls) == 4      # macOS can say no at first
+    one.time = .3
+    one.tick(.04)
+    assert len(calls) == 4      # Now you may be in another program
+    one.finish()
+
+
 def test_splash_sounds(monkeypatch):
     from widgets import Splash, splash
     log = []

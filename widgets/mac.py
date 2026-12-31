@@ -11,6 +11,7 @@ import sys
 FULL_SCREEN, BEHIND_TITLE = 1 << 14, 1 << 15    # Parts of a window's style
 TITLE_HIDDEN, NO_LINE, UNIFIED = 1, 1, 3
 LEFT_DOWN, LEFT_DRAGGED = 1, 6
+ALL_WINDOWS, NOW = 1, 2     # How a program comes to the front
 
 Id, Text = ctypes.c_void_p, ctypes.c_char_p
 Yes, Whole, Size = ctypes.c_bool, ctypes.c_long, ctypes.c_double
@@ -123,6 +124,18 @@ def round_corners(radius):
     tell(one, 'setHasShadow:', (Yes, True))
     tell(one, 'invalidateShadow')
     return True
+
+
+@careful
+def come_to_front():
+    """While a program starts, SDL puts the Dock in front for a moment, and a
+    new macOS doesn't always let the program come back. Then its window is
+    behind the others. Don't ask before if it is in front: the program hears of
+    the Dock too late, and would say yes."""
+    tell(window(), 'orderFrontRegardless')
+    return tell(
+        tell(kind('NSRunningApplication'), 'currentApplication', gives=Id),
+        'activateWithOptions:', (ctypes.c_ulong, ALL_WINDOWS | NOW), gives=Yes)
 
 
 @careful

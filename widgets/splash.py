@@ -48,6 +48,7 @@ class Splash(Drawn):
         self.clock = Clock.schedule_interval(self.tick, 0)
         if Window.borderless:
             mac.round_corners(14)       # Only on a Mac
+            mac.come_to_front()
         Window.bind(on_key_down=self.skip)
 
     def load_sounds(self):
@@ -67,6 +68,9 @@ class Splash(Drawn):
     def tick(self, dt):
         # The first pictures of a program can be slow
         self.time = min(self.time + min(dt, .04), self.seconds)
+        # macOS says no at first. Later you may have gone to another program.
+        if Window.borderless and self.time < .3:
+            mac.come_to_front()
         while self.waiting and self.time >= self.waiting[0][0] - self.EARLY:
             sound = self.waiting.pop(0)[1]
             sound.play()
