@@ -137,8 +137,8 @@ class Splash(Drawn):
 
 def open_window(width, height, least=None, modern=True):
     """Makes the small window a usual one, with a title bar. Its middle stays
-    where it was. least: the smallest size it can have. modern: on a Mac, the
-    TitleBar of your program becomes the title bar."""
+    where it was. least: the smallest size it can have. modern: on a Mac
+    and on Linux, the TitleBar of your program becomes the title bar."""
     old_width, old_height = Window.system_size
     left, top = Window.left, Window.top
     Window.hide()

@@ -1,0 +1,52 @@
+# Tries the window without its usual title bar, with a robot that moves the
+# mouse. Every desktop has a window manager, and this tries two of them.
+name: Window on Linux
+
+on:
+  push:
+    branches: [main, borderless]
+    paths: ['widgets/**', 'tests/window_on_linux.py', '.github/workflows/window.yml']
+  pull_request:
+    paths: ['widgets/**', 'tests/window_on_linux.py', '.github/workflows/window.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  window:
+    name: ${{ matrix.manager }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [openbox, metacity]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install a small desktop, and Kivy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libgl1-mesa-dri libmtdev1 xvfb \
+            xdotool x11-utils imagemagick ${{ matrix.manager }}
+          python -m pip install "kivy[base]>=2.3.1,<3"
+
+      - name: Move, zoom and close the window
+        env:
+          MOVENT_PICTURES: pictures
+        run: |
+          xvfb-run -a -s '-screen 0 1280x900x24' \
+            python -u tests/window_on_linux.py ${{ matrix.manager }}
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: window-${{ matrix.manager }}
+          path: |
+            pictures
+            window.txt
