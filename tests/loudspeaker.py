@@ -16,7 +16,7 @@ here = bool(shutil.which('pulseaudio'))
 def loudspeaker():
     """Gives back what a program needs in its environment to find it"""
     with tempfile.TemporaryDirectory() as folder:
-        path = pathlib.Path(folder, 'pulse')
+        path = pathlib.Path(folder, 'loudspeaker')
         server = subprocess.Popen(
             ['pulseaudio', '-n', '--daemonize=no', '--use-pid-file=no',
              '--exit-idle-time=-1', '--load=module-null-sink',

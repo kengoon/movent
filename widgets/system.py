@@ -49,13 +49,16 @@ def linux():
     if answer and 'uint32 2' in answer:
         return 'light'
     # 0 means: the person has not chosen. Then ask GNOME itself.
+    known = bool(answer and 'uint32 0' in answer)
     for name in 'color-scheme', 'gtk-theme':
         answer = ask('gsettings', 'get', 'org.gnome.desktop.interface', name)
         if answer and 'dark' in answer.lower():
             return 'dark'
         if answer and 'light' in answer.lower():
             return 'light'
-    return None
+        known = known or bool(answer)
+    # Ubuntu never says 'light'. Its light mode is called 'default'.
+    return 'light' if known else None
 
 
 def wanted():
