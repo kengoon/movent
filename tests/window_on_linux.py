@@ -11,6 +11,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -73,9 +74,11 @@ def run(*command):
 
 class Robot:
     def __init__(self):
-        self.log = open('window.txt', 'w+')
+        self.log = open('window.txt', 'w')
+        program = pathlib.Path(tempfile.mkdtemp()) / 'program.py'
+        program.write_text(PROGRAM)     # Kivy wants a file
         self.program = subprocess.Popen(
-            [sys.executable, '-c', PROGRAM, str(HERE.parent)],
+            [sys.executable, str(program), str(HERE.parent)],
             stdout=self.log, stderr=subprocess.STDOUT,
             env={**os.environ, 'KIVY_NO_ARGS': '1', 'KIVY_NO_FILELOG': '1'})
         self.wrong = []
@@ -90,6 +93,8 @@ class Robot:
             if ask():
                 print('yes:', what, flush=True)
                 return True
+            if self.program.poll() is not None:
+                break       # Nothing can change any more
             time.sleep(.1)
         print('NO: ', what, self.place(), flush=True)
         self.wrong.append(what)
