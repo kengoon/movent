@@ -64,6 +64,8 @@ source = "movent.png"
 schema_version = 1
 app_id = "io.github.kengoon.movent"
 glibc_floor = "2.28"
+# aarch64 is ARM, for example a Raspberry Pi 4 or 5
+archs = ["x86_64", "aarch64"]
 find_links = ["wheels"]
 exclude = ["kivy-garden", "requests", "certifi", "charset-normalizer", "idna",
            "urllib3", "docutils", "pygments"]
