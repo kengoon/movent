@@ -220,7 +220,8 @@ class TitleBar(Bar):
         if abs(touch.x - touch.ox) + abs(touch.y - touch.oy) > dp(2):
             touch.ungrab(self)
             self.last_click = 0
-            mac.drag() or linux.drag()
+            mac.drag() or linux.drag(
+                touch.ox, Window.height - touch.oy)
         return True
 
     def on_touch_up(self, touch):

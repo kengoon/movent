@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from widgets import FlatButton, TitleBar, frame, mac
+from widgets import FlatButton, TitleBar, frame, linux, mac
 
 
 class Click:
@@ -125,6 +125,65 @@ def test_nothing_to_drag_in_full_screen(said, bar):
     bar.on_touch_down(click)
     click.move(bar, 560, 20)
     assert 'drag' not in said
+
+
+@pytest.fixture
+def on_linux(said, monkeypatch):
+    """A Linux that moves our window. A real one is in window_on_linux.py"""
+    from kivy.config import Config
+    from kivy.core.window import Window
+    said.no, said.big, said.where = ('modern_title_bar', 'drag', 'zoom'), 0, []
+    for name, answer in (('can_move', lambda: True),
+                         ('is_big', lambda: bool(said.big)),
+                         ('drag', lambda *place: said.where.append(place))):
+        monkeypatch.setattr(linux, name, answer)
+    monkeypatch.setattr(type(Window), 'set_custom_titlebar',
+                        lambda self, edges: True)
+    for name in 'maximize', 'restore':
+        monkeypatch.setattr(type(Window), name, lambda self, name=name:
+                            said.append(name))
+    yield said
+    frame.own = frame.big = False
+    Window.canvas.after.remove_group('outline')
+    Window.unbind(mouse_pos=frame.point, on_show=frame.check)
+    Window.custom_titlebar = False
+    Config.set('graphics', 'resizable', 1)
+
+
+def test_linux_draws_its_own_buttons(on_linux, bar):
+    from kivy.config import Config
+    from kivy.core.window import Window
+    frame.begin()
+    assert frame.own and bar.own.parent is bar
+    bar.add_widget(FlatButton(text='Later'))
+    assert bar.children[0] is bar.own       # They stay on the right
+    bar.do_layout()
+    click = Click(400, 20)
+    assert bar.on_touch_down(click)
+    click.move(bar, 440, 30)
+    assert on_linux.where == [(400, Window.height - 20)]    # Not (440, ...)
+    frame.zoom()
+    assert on_linux[-1] == 'maximize'
+    on_linux.big = 1
+    frame.begin()
+    assert frame.big and bar.own.zoom.icon == 'smaller'
+    assert not Config.getboolean('graphics', 'resizable')
+    frame.zoom()
+    assert on_linux[-1] == 'restore'
+
+
+def test_the_program_may_say_no_to_close(on_linux, monkeypatch):
+    from kivy.core.window import Window
+    from widgets import titlebar
+    ended, says = [], [True, False]
+    monkeypatch.setattr(titlebar, 'stopTouchApp', lambda: ended.append(1))
+    monkeypatch.setattr(titlebar.App, 'get_running_app', lambda: None)
+    monkeypatch.setattr(type(Window), 'dispatch',
+                        lambda self, name, *_: says.pop(0))
+    frame.close()
+    assert not ended
+    frame.close()
+    assert ended
 
 
 def test_other_computers_get_a_plain_no():

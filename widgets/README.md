@@ -34,7 +34,7 @@ import widgets
 | `Section` | A group that folds | `title`, `opened`, `shown` |
 | `Card` | A big button with a text | `title`, `text`, `note`, `icon`, `badge` |
 | `Bar` | A panel in one color | `line`: a thin line on one side; `tone` |
-| `TitleBar` | The bar at the top. On a Mac it is also the title bar of the window | |
+| `TitleBar` | The bar at the top. On a Mac and on Linux it is also the title bar of the window | |
 | `Caption` | One line of text | `text`, `tone`: the name of a color in the theme |
 | `Words` | A text with several lines | `text`, `tone` |
 | `Dialog` | A small window that asks something | `title`, `text` |
@@ -67,8 +67,9 @@ switches, bars and lists can also have a `tip`: a text that appears when the mou
   It works on macOS, Windows and Linux. `theme.choose('light')` and `theme.choose('dark')` always
   stay the same. Everything on the screen changes at once. In kv, get the colors with
   `#:import theme widgets.base.theme`.
-- **A modern title bar on a Mac:** put a `TitleBar` at the top of your program. The red, yellow and
-  green buttons sit on top of it. You can drag the window by its empty parts, and double-click
+- **A modern title bar on a Mac and on Linux:** put a `TitleBar` at the top of your program. On a Mac, the
+  red, yellow and green buttons sit on top of it. On Linux, it draws the three buttons itself, on
+  the right. You can drag the window by its empty parts, and double-click
   zooms. Turn it on when your program has started:
 
   ```python
@@ -80,10 +81,10 @@ switches, bars and lists can also have a `tip`: a text that appears when the mou
   ```
 
   - `frame` is the frame of the window.
-  - `begin` asks macOS to hide the usual title bar. If macOS says no, and on Windows and Linux,
-    you keep the usual title bar, and `TitleBar` is a bar without a gap on the left.
+  - `begin` asks the computer to hide the usual title bar. If it says no, and on Windows, you keep the usual title bar, and `TitleBar` is a bar without a gap on the left.
   - If you use `open_window` after a splash screen, it does this for you.
-  - `mac.py` is the part that talks to macOS. It only needs Python itself.
+  - `mac.py` is the part that talks to macOS, and `linux.py` the one that talks to Linux. They
+    only need Python itself.
 - **A menu bar on a Mac:** the menus at the top of the screen. On Windows and Linux nothing happens.
 
   ```python

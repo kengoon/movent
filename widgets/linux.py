@@ -61,6 +61,7 @@ def libraries():
                    if 'libSDL2-2' in line)
     sdl, x11 = ctypes.CDLL(sdl), ctypes.CDLL('libX11.so.6')
     sdl.SDL_GL_GetCurrentWindow.restype = ctypes.c_void_p
+    sdl.SDL_GetWindowPosition.argtypes = [ctypes.c_void_p] * 3
     sdl.SDL_GetWindowWMInfo.argtypes = ctypes.c_void_p, ctypes.c_void_p
     x11.XDefaultRootWindow.argtypes = ctypes.c_void_p,
     x11.XDefaultRootWindow.restype = Window
@@ -124,23 +125,26 @@ def is_big():
 
 
 @careful
-def drag():
-    """From now on, the window follows the mouse until its button goes up"""
+def drag(right, down):
+    """From now on, the window follows the mouse until its button goes up. right
+    and down: where in the window it went down, from the upper left corner."""
     sdl, _ = libraries()
     x11, display, window = our_window()
     root = x11.XDefaultRootWindow(display)
     x, y = ctypes.c_int(), ctypes.c_int()
-    sdl.SDL_GetGlobalMouseState(ctypes.byref(x), ctypes.byref(y))
+    sdl.SDL_GetWindowPosition(sdl.SDL_GL_GetCurrentWindow(), ctypes.byref(x),
+                              ctypes.byref(y))
+    x, y = x.value + int(right), y.value + int(down)
     x11.XUngrabPointer(display, 0)      # The mouse was ours until now
     message = Message(
         type=MESSAGE, display=display, window=window, format=32,
         kind=x11.XInternAtom(display, b'_NET_WM_MOVERESIZE', 0),
-        data=(x.value, y.value, MOVE, 1, 1))
+        data=(x, y, MOVE, 1, 1))
     x11.XSendEvent(display, root, 0, WATCHERS, ctypes.byref(message))
     # We won't hear when the button goes up. Without this, the next click
     # would be lost.
     up = Button(type=RELEASE, display=display, window=window, root=root,
-                x_root=x.value, y_root=y.value, state=1 << 8, button=1, same=1)
+                x_root=x, y_root=y, state=1 << 8, button=1, same=1)
     x11.XSendEvent(display, window, 0, 0, ctypes.byref(up))
     x11.XFlush(display)
     return True
