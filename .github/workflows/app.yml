@@ -58,7 +58,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             sudo apt-get update
-            sudo apt-get install -y xvfb libgl1 libegl1 libgl1-mesa-dri libmtdev1 \
+            sudo apt-get install -y xvfb libgl1 libegl1 libgl1-mesa-dri libmtdev1 libpulse0 \
               build-essential libgl1-mesa-dev
           elif [ "$RUNNER_OS" = Windows ]; then
             # Makes the setup file
@@ -135,7 +135,7 @@ jobs:
           python -c "import platform; print(platform.platform(), platform.machine())"
           if [ "$RUNNER_OS" = Linux ]; then
             sudo apt-get update
-            sudo apt-get install -y xvfb libgl1 libegl1 libgl1-mesa-dri libmtdev1
+            sudo apt-get install -y xvfb libgl1 libegl1 libgl1-mesa-dri libmtdev1 libpulse0
             xvfb-run -a -s '-screen 0 1600x1200x24' python app/check.py tried
           else
             KIVY_GL_BACKEND=angle_sdl2 python app/check.py tried

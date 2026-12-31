@@ -57,6 +57,7 @@ gets the new links. A **pre-release** gets its apps too, but the website keeps t
 | `partner.py` | The other fighter, and if a move reaches |
 | `playing.py` | Plays a move, or several in a row, step by step |
 | `hearing.py` | The sound when it hits |
+| `speaker.py` | Starts Movent without a sound if the sound of a Linux computer hangs |
 | `pictures.py` | Puts new pictures into the atlas |
 | `film.py` | Saves a move as a GIF or a video |
 | `behind.py` | Photos and videos |

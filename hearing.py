@@ -5,6 +5,8 @@ import wave
 
 from kivy.core.audio import SoundLoader
 
+import speaker
+
 SOUNDS = pathlib.Path(__file__).resolve().parent / 'sounds'
 EARLY = .02     # A sound needs a moment until you hear it
 VOLUME = .7
@@ -26,6 +28,7 @@ class Hearing:
         """The first time needs a moment, so do it before the move starts"""
         file, _ = sound_of(hit)
         if file not in self.loaded:
+            speaker.wait()
             try:
                 self.loaded[file] = SoundLoader.load(str(file))
             except Exception:

@@ -10,6 +10,7 @@ from kivy.graphics.texture import Texture
 from kivy.metrics import dp
 from kivy.utils import get_color_from_hex as color_of
 
+import speaker
 from kick import COLORS, HIT, SLAM, facing, lines, shapes
 from widgets import Splash, theme
 
@@ -79,6 +80,7 @@ class KickSplash(Splash):
     sounds = {HIT - .74: SOUNDS / 'rise.wav', HIT: SOUNDS / 'hit.wav'}
 
     def __init__(self, **kwargs):
+        speaker.wait()      # It loads the sounds
         super().__init__(**kwargs)
         dice = random.Random(7)     # Always the same
         # Direction, speed, size and life of the sparks of the kick

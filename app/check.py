@@ -9,8 +9,11 @@ import os
 import pathlib
 import platform
 import shutil
+import socket
 import subprocess
 import sys
+import tempfile
+import time
 
 READY = pathlib.Path(__file__).resolve().parent / 'ready'
 
@@ -41,11 +44,10 @@ def install():
     return [file]
 
 
-def main(place):
-    place = pathlib.Path(place).resolve()
-    shutil.rmtree(place, ignore_errors=True)
-    done = subprocess.run(install(), env={**os.environ, 'MOVENT_TRY': str(place)},
-                          timeout=180)
+def attempt(command, place, **more):
+    done = subprocess.run(command, timeout=180, env={
+        **os.environ, **more, 'MOVENT_TRY': str(place),
+        'MOVENT_BEGAN': str(time.time())})
     file = place / 'result.json'
     if not file.exists():
         sys.exit(f'The app did not start. It ended with {done.returncode}.')
@@ -53,6 +55,21 @@ def main(place):
     if not result['ok']:
         sys.exit(f'The app does not work:\n{result["error"]}')
     print('The app works.')
+
+
+def main(place):
+    place = pathlib.Path(place).resolve()
+    shutil.rmtree(place, ignore_errors=True)
+    command = install()
+    attempt(command, place)
+    if sys.platform.startswith('linux'):
+        # Again, with a sound server that takes the call and never says a word
+        with tempfile.TemporaryDirectory() as folder, socket.socket(
+                socket.AF_UNIX) as server:
+            server.bind(f'{folder}/pulse')
+            server.listen()
+            attempt(command, place / 'without_sound',
+                    PULSE_SERVER=f'unix:{folder}/pulse')
 
 
 if __name__ == '__main__':

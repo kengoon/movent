@@ -32,6 +32,10 @@ def story(app):
     while not app.editor:
         assert time.monotonic() - began < 60, 'The example did not open'
         yield
+    began = float(os.environ['MOVENT_BEGAN'])
+    print(f'The editor is there after {time.time() - began:.1f} seconds')
+    # The sound of a computer can hang, but Movent must not wait for it
+    assert time.time() - began < 25, 'It took too long'
     editor = app.editor
     editor.choose('jab')
     editor.play()
