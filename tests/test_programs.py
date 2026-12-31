@@ -59,6 +59,37 @@ def test_linux_understands_it(linux):
 def test_signs_that_mean_something():
     text = programs.written('/a "b" 5%/$c', '/icon.png')
     assert r'Exec="/a \\"b\\" 5%%/\\$c" %f' in text
+    assert 'TryExec=/a "b" 5%/$c\n' in text
+
+
+def test_remove(linux, tmp_path):
+    programs.add(linux)
+    assert programs.is_in()
+    assert programs.remove() == ''
+    assert not programs.is_in() and not (tmp_path / 'own/movent.png').exists()
+    assert not programs.should_ask()    # You have said what you want
+    programs.follow(linux)
+    assert not programs.is_in()
+    assert programs.remove() == ''      # Nothing left, and no error
+    assert programs.add(linux) == '' and programs.is_in()
+
+
+def test_the_button(linux):
+    from editor import Start
+    start = Start(lambda folder: None)
+    assert start.programs.text == 'Add to your programs'
+    start.programs.dispatch('on_release')
+    assert programs.is_in() and 'next start' in start.message
+    assert start.programs.text == 'Remove from your programs'
+    start.programs.dispatch('on_release')
+    assert not programs.is_in()
+    assert start.programs.text == 'Add to your programs'
+
+
+def test_no_button_elsewhere(linux, monkeypatch):
+    from editor import Start
+    monkeypatch.delenv('APPIMAGE')
+    assert Start(lambda folder: None).programs is None
 
 
 def test_no(linux):

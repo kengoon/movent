@@ -40,6 +40,9 @@ It runs on Windows 11, but not on Windows 10. Windows translates it while it run
 4. Movent asks: **Add Movent to your programs?** Click **Add it**. Then you find Movent in the list of your programs, and from the next
    start on, it has its own icon. If you put the file into another folder later, start it there once.
 
+To take it out of the list again, click **Remove from your programs** on the start screen. If you delete the file of the app, it
+disappears from the list by itself.
+
 Or in the terminal, here for `x86_64`:
 
 ```bash

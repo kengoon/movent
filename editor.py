@@ -63,8 +63,8 @@ from playing import Playing, Row, report
 from splash import KickSplash
 from stage import Stage     # Used in the kv
 from widgets import (
-    HELP, LINE, Caption, Card, ColorsButton, Dialog, FileDialog, Item, Select,
-    mac, menu_bar, open_window, theme)
+    HELP, LINE, Caption, Card, ColorsButton, Dialog, FileDialog, FlatButton,
+    Item, Select, mac, menu_bar, open_window, theme)
 
 SIZE, LEAST = (1280, 800), (1100, 640)      # Of the window
 
@@ -2558,6 +2558,28 @@ class Start(FloatLayout):
                         text=does, note=str(folder).replace(home, '~'))
             card.bind(on_release=lambda _, folder=folder: self.open(folder))
             self.ids.found.add_widget(card)
+        self.programs = None
+        if programs.app():      # Only the app for Linux
+            self.programs = FlatButton()
+            self.programs.bind(on_release=self.change_programs)
+            self.ids.column.add_widget(self.programs)
+            self.show_programs()
+
+    def show_programs(self):
+        if self.programs:
+            is_in = programs.is_in()
+            self.programs.icon = 'minus' if is_in else 'plus'
+            self.programs.text = 'Remove from your programs' if is_in else (
+                'Add to your programs')
+
+    def change_programs(self, *_):
+        if programs.is_in():
+            self.say(programs.remove() or 'Movent is not in the list of your '
+                     'programs any more. Everything else is still here.')
+        else:
+            self.say(programs.add(ICON) or 'Movent is in the list of your '
+                     'programs now. You see its icon at the next start.')
+        self.show_programs()
 
     def open(self, folder, pick=False):
         """Asks for the files that aren't in the usual places"""
@@ -2641,9 +2663,12 @@ class EditorApp(App):
     def ask_programs(self):
         """Only the app for Linux, and only once"""
         def done(answer, _):
-            if answer == 'Add it':
-                return programs.add(ICON)
-            programs.leave()
+            if answer != 'Add it':
+                programs.leave()
+                return None
+            problem = programs.add(ICON)
+            self.place.children[0].show_programs()
+            return problem
         Dialog(['Add it', 'No'], done, title='Add Movent to your programs?',
                text='Then you find it in the list of your programs, and it has '
                     'its own icon. You see the icon at the next start.').open()

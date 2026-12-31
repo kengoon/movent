@@ -16,6 +16,7 @@ Type=Application
 Name=Movent
 Comment=Make your KivEnt fighters move
 Exec="{file}" %f
+TryExec={plain}
 Icon={icon}
 Categories=Development;Graphics;
 StartupWMClass={name}
@@ -39,18 +40,23 @@ def entry():
 
 
 def written(file, icon):
-    """The text file. These signs mean something else in it."""
+    """The text file. With TryExec, the desktop hides Movent when its file is
+    gone. In Exec, these signs mean something else."""
+    plain = file.replace('\\', '\\\\')
     for sign in '\\`$"':
         file = file.replace(sign, '\\' + sign)
     # In such a file, a \ is written twice. And %f is what you open with it.
     file = file.replace('\\', '\\\\').replace('%', '%%')
-    return ENTRY.format(file=file, icon=str(icon).replace('\\', '\\\\'),
+    return ENTRY.format(file=file, plain=plain, icon=str(icon).replace('\\', '\\\\'),
                         name=NAME)
 
 
+def is_in():
+    return entry().exists()
+
+
 def should_ask():
-    return bool(app()) and 'programs' not in settings.read() and (
-        not entry().exists())
+    return bool(app()) and 'programs' not in settings.read() and not is_in()
 
 
 def add(picture):
@@ -66,6 +72,18 @@ def add(picture):
     return ''
 
 
+def remove():
+    """Takes Movent out of the list. Everything else stays. Gives back what
+    went wrong, or ''"""
+    try:
+        for file in entry(), places.OWN / 'movent.png':
+            file.unlink(missing_ok=True)
+        leave()
+    except OSError as error:
+        return f'That did not work: {error.strerror}'
+    return ''
+
+
 def leave():
     """Don't ask again"""
     settings.write(programs=False)
@@ -73,7 +91,7 @@ def leave():
 
 def follow(picture):
     """You have moved the file, or have a newer one: the list finds it again"""
-    if app() and settings.read().get('programs') and entry().exists():
+    if app() and settings.read().get('programs') and is_in():
         if written(app(), places.OWN / 'movent.png') != entry().read_text(
                 'utf-8', 'replace'):
             add(picture)
