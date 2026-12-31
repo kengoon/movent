@@ -13,7 +13,7 @@ function whichComputer(browser = navigator) {
   return '';
 }
 
-// Chrome doesn't write it into its name, and is asked below
+// Chrome doesn't write it into its name, so it is asked below
 function hasArm(browser = navigator) {
   return /aarch64|arm64|armv8/i.test(browser.userAgent);
 }
@@ -23,12 +23,30 @@ function hasArm(browser = navigator) {
   // The big buttons on the other pages
   for (const button of document.querySelectorAll('.button[data-mac]')) {
     if (!button.dataset[computer]) continue;
-    button.href = computer === 'linux' && hasArm()
-      ? button.dataset.linuxArm : button.dataset[computer];
+    button.href = button.dataset[computer];
     button.textContent = `Download for ${{mac: 'Mac', windows: 'Windows', linux: 'Linux'}[computer]}`;
   }
 
   const page = document.querySelector('#download');
+  // Linux has a file of its own for ARM. Then the big buttons give you that one.
+  const useArm = () => {
+    for (const button of document.querySelectorAll('.button[data-linux-arm]')) {
+      button.href = button.dataset.linuxArm;
+      button.textContent = 'Download for Linux on ARM';
+    }
+    page?.querySelectorAll('[data-arm]').forEach(part => {
+      part.hidden = part.dataset.arm !== 'yes';
+    });
+  };
+  // Only some browsers tell which chip a computer has
+  const ask = (chip, then) => navigator.userAgentData
+    ?.getHighEntropyValues?.(['architecture']).then(({architecture}) => {
+      if (architecture === chip) then();
+    }).catch(() => {});
+  if (computer === 'linux') {
+    if (hasArm()) useArm();
+    else ask('arm', useArm);
+  }
   if (!page) return;
   const parts = [...page.querySelectorAll('.get')];
   const chips = [...page.querySelectorAll('[data-choose]')];
@@ -44,12 +62,6 @@ function hasArm(browser = navigator) {
     page.querySelector('.others').hidden = false;
     choose(computer);
   }
-  // Only some browsers tell which chip a computer has
-  const note = {mac: ['x86', '#old-mac'], linux: ['arm', '#linux-arm']}[computer];
-  if (!note) return;
-  const show = () => { page.querySelector(note[1]).hidden = false; };
-  if (computer === 'linux' && hasArm()) show();
-  navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(({architecture}) => {
-    if (architecture === note[0]) show();
-  }).catch(() => {});
+  if (computer === 'mac')
+    ask('x86', () => { page.querySelector('#old-mac').hidden = false; });
 })();

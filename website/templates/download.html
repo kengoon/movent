@@ -18,15 +18,25 @@
 <div class="wrap page" id="download">
   <p class="note" data-for="phone" hidden>Movent is a program for computers. Open this page on your Mac, or on your computer with Windows or Linux.</p>
   <p class="note" id="old-mac" hidden>It looks like your Mac has an Intel chip. The app needs an Apple chip, but Movent runs on your Mac too: <a href="{{ root }}docs/installation/#with-python">install it with Python</a>.</p>
-  <p class="note" id="linux-arm" hidden>It looks like your computer has an ARM processor. Take this file: <a href="{{ release.apps['linux-arm'].link }}">Movent for Linux on ARM</a>.</p>
   {% for system, (name, needs, steps) in systems.items() %}
   <section class="get" data-system="{{ system }}">
     <div>
       <h2>{{ name }}</h2>
       <p>{{ needs }}</p>
+      {% if system == 'linux' %}{% set arm = release.apps['linux-arm'] %}
+      <a class="button main" href="{{ release.apps.linux.link }}" data-linux-arm="{{ arm.link }}">Download for Linux</a>
+      <div data-arm="no">
+        <p class="small">Version {{ release.version }}, {{ release.apps.linux.size }}, for x86_64</p>
+        <p class="small">A computer with an ARM processor, such as a Raspberry Pi 4 or 5 with a 64 bit system? <a href="{{ arm.link }}">Download for Linux on ARM</a>, {{ arm.size }}</p>
+      </div>
+      <div data-arm="yes" hidden>
+        <p class="small">Version {{ release.version }}, {{ arm.size }}, for ARM (aarch64)</p>
+        <p class="small">No ARM processor? <a href="{{ release.apps.linux.link }}">Download for Linux on x86_64</a>, {{ release.apps.linux.size }}</p>
+      </div>
+      {% else %}
       <a class="button main" href="{{ release.apps[system].link }}">Download for {{ name }}</a>
       <p class="small">Version {{ release.version }}, {{ release.apps[system].size }}</p>
-      {% if system == 'linux' %}<p class="small">A computer with an ARM processor, such as a Raspberry Pi 4 or 5 with a 64 bit system? <a href="{{ release.apps['linux-arm'].link }}">Download for Linux on ARM</a>, {{ release.apps['linux-arm'].size }}</p>{% endif %}
+      {% endif %}
     </div>
     <ol class="steps">{% for step in steps %}<li><p>{{ step }}</p></li>{% endfor %}</ol>
   </section>
