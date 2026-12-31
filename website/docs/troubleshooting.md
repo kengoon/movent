@@ -50,14 +50,20 @@ The app isn't signed. [Here](../installation/#is-it-safe) is why, and how you op
 Look into the newest file in the folder `.kivy/logs` in your home folder. The last lines say what is wrong.
 [Send them to me](https://github.com/kengoon/movent/issues), please. On Linux, the app needs OpenGL: `sudo apt install libgl1 libegl1`.
 
-### Movent hangs at the start on Linux, or has no sound
+### Movent hangs at the start on Linux
 
-Then the sound of your computer doesn't answer. This happens in virtual machines. Movent 0.1.2 and newer waits 3 seconds, and then starts
-without a sound. Start an older version like this:
+Then the sound of your computer doesn't answer. This happens in virtual machines. Take Movent 0.1.2 or newer: it waits 3 seconds, and
+then reaches the sound in another way. Start an older version like this:
 
 ```bash
-SDL_AUDIODRIVER=dummy ./Movent-Linux*.AppImage
+SDL_AUDIODRIVER=alsa ./Movent-Linux*.AppImage
 ```
+
+Does it still hang? Write `dummy` instead of `alsa`. Then Movent starts without a sound.
+
+### The sound is choppy
+
+In a virtual machine, the sound sometimes comes too late. Close other programs, and it gets better.
 
 ### It says: No such file or directory: 'xclip'
 
